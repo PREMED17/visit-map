@@ -3,680 +3,549 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>VISIT MAP PLUS - แผนที่เส้นทางรวมทุกวัน</title>
+  <title>VISIT MAP PLUS — PREMED</title>
   <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pako/2.1.0/pako.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/pako@2.1.0/dist/pako.min.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: 'Kanit', sans-serif; background: #f1f5f9; color: #1e293b; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+    html, body {
+      height: 100%; width: 100%; overflow: hidden;
+      font-family: 'Kanit', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #f1f5f9; color: #1e293b;
+    }
+    .app { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
 
-    /* แถบหัวด้านบน */
+    /* แถบด้านบน */
     .topbar {
       background: linear-gradient(135deg, #0f172a, #1e3a8a);
-      color: #fff; padding: 9px 14px;
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
-      box-shadow: 0 2px 8px rgba(0,0,0,0.22); z-index: 1000;
+      color: #fff; padding: 8px 12px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      flex-wrap: wrap; z-index: 1000; box-shadow: 0 2px 8px rgba(0,0,0,0.2);
     }
-    .topbar-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .brand-tag {
-      background: #10b981; color: #fff; font-weight: 700;
-      padding: 3px 10px; border-radius: 6px; font-size: 12px; letter-spacing: 0.4px;
-    }
-    .zone-badge {
-      background: #fbbc04; color: #1e293b; font-weight: 700;
-      padding: 3px 11px; border-radius: 20px; font-size: 13.5px;
-    }
-    .zone-select {
-      font-family: 'Kanit', sans-serif; font-size: 13px; font-weight: 600;
-      padding: 4px 10px; border-radius: 16px; border: none; background: #fbbc04; color: #1e293b; cursor: pointer;
-    }
-    .title-text { font-size: 15px; font-weight: 600; }
-    .stats-bar { display: flex; gap: 6px; flex-wrap: wrap; font-size: 12px; }
-    .stat-pill { background: rgba(255,255,255,0.16); padding: 3px 9px; border-radius: 14px; white-space: nowrap; }
-    .topbar-actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .brand-title { font-size: 15px; font-weight: 700; white-space: nowrap; }
+    .brand-sub { font-size: 11.5px; color: #cbd5e1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-    .btn {
-      border: none; border-radius: 8px; padding: 6px 12px;
-      font-family: 'Kanit', sans-serif; font-size: 12.5px; font-weight: 600;
-      cursor: pointer; transition: 0.2s; display: inline-flex; align-items: center; gap: 5px; text-decoration: none;
+    .top-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .btn-top {
+      border: 1px solid rgba(255,255,255,0.25); background: rgba(255,255,255,0.12);
+      color: #fff; padding: 6px 11px; border-radius: 8px;
+      font-family: inherit; font-size: 12.5px; font-weight: 600;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+      white-space: nowrap; transition: 0.15s;
     }
-    .btn-play { background: #10b981; color: #fff; }
-    .btn-play:hover { background: #059669; }
-    .btn-play.playing { background: #ef4444; }
-    .btn-speed { background: rgba(255,255,255,0.2); color: #fff; padding: 6px 10px; }
-    .btn-speed:hover { background: rgba(255,255,255,0.32); }
-    .btn-gmap { background: #fff; color: #1a73e8; }
-    .btn-gmap:hover { background: #e8f0fe; }
+    .btn-top:hover { background: rgba(255,255,255,0.22); }
+    .btn-gps-off { background: rgba(15,23,42,0.55); border-color: #94a3b8; color: #e2e8f0; }
+    .btn-gps-on  { background: #dc2626; border-color: #fca5a5; color: #fff; box-shadow: 0 0 10px rgba(239,68,68,0.55); }
 
-    /* แถบสลับวัน (รวมทุกวัน / วันที่ 1, 2, 3...) */
-    .day-bar {
-      background: #fff; border-bottom: 1px solid #cbd5e1;
-      padding: 7px 12px; display: none; gap: 6px; overflow-x: auto; white-space: nowrap;
-      align-items: center; z-index: 900;
-    }
-    .day-chip {
-      border: 1.5px solid #cbd5e1; background: #f8fafc; color: #334155;
-      border-radius: 18px; padding: 4px 12px; font-family: 'Kanit', sans-serif;
-      font-size: 12.5px; font-weight: 500; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
-      transition: 0.15s; flex-shrink: 0;
-    }
-    .day-chip:hover { border-color: #60a5fa; background: #eff6ff; }
-    .day-chip.active { background: #1a73e8; color: #fff; border-color: #1a73e8; font-weight: 600; }
-    .day-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+    /* พื้นที่หลัก */
+    .main { flex: 1; display: flex; position: relative; min-height: 0; }
+    #map { flex: 1; height: 100%; z-index: 1; }
 
-    /* พื้นที่แผนที่ + ไทม์ไลน์ */
-    .main-wrap { flex: 1; display: flex; overflow: hidden; position: relative; }
-    .map-container { flex: 1.85; height: 100%; position: relative; }
-    #map { width: 100%; height: 100%; z-index: 1; }
-
-    /* ป้ายลอยตอนกำลังจำลองวิ่งต่อเนื่อง */
-    .sim-banner {
-      position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
-      z-index: 800; background: rgba(15, 23, 42, 0.92); color: #fff;
-      padding: 7px 16px; border-radius: 24px; font-size: 13px; font-weight: 500;
-      box-shadow: 0 4px 14px rgba(0,0,0,0.3); display: none; align-items: center; gap: 8px;
-      max-width: 92%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    }
-
+    /* แถบด้านข้างรายการจุดเข้าพบ */
     .sidebar {
-      flex: 1; max-width: 430px; min-width: 300px;
-      background: #fff; border-left: 1px solid #e2e8f0;
-      display: flex; flex-direction: column; overflow: hidden;
+      width: 340px; max-width: 88vw; background: #fff;
+      border-right: 1px solid #cbd5e1; display: flex; flex-direction: column;
+      z-index: 800; transition: transform 0.25s ease;
     }
-    .sidebar-header {
-      padding: 9px 14px; background: #f8fafc; border-bottom: 1px solid #e2e8f0;
-      font-size: 13px; font-weight: 600; color: #334155;
-      display: flex; justify-content: space-between; align-items: center;
+    .sidebar-controls {
+      padding: 10px; background: #f8fafc; border-bottom: 1px solid #e2e8f0;
+      display: flex; flex-direction: column; gap: 7px;
     }
-    .timeline-list { flex: 1; overflow-y: auto; padding: 10px; }
+    .filter-row { display: flex; gap: 6px; }
+    .sidebar-controls select, .sidebar-controls input {
+      width: 100%; padding: 6px 9px; border: 1px solid #cbd5e1; border-radius: 7px;
+      font-family: inherit; font-size: 13px; background: #fff; color: #1e293b; outline: none;
+    }
+    .sidebar-controls select:focus, .sidebar-controls input:focus { border-color: #1a73e8; }
+    .stats-bar {
+      display: flex; justify-content: space-between; font-size: 11.5px;
+      color: #475569; background: #e8f0fe; padding: 5px 9px; border-radius: 6px; font-weight: 600;
+    }
+    .list-scroll { flex: 1; overflow-y: auto; padding: 8px; }
 
-    .day-group-header {
-      position: sticky; top: 0; z-index: 5;
-      padding: 6px 10px; margin: 4px 0 8px; border-radius: 8px;
-      color: #fff; font-size: 13px; font-weight: 600;
-      display: flex; justify-content: space-between; align-items: center;
-      box-shadow: 0 2px 5px rgba(0,0,0,0.12);
+    .route-card {
+      border: 1px solid #e2e8f0; border-radius: 9px; margin-bottom: 10px;
+      overflow: hidden; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.04);
     }
+    .route-head {
+      padding: 7px 10px; color: #fff; font-size: 12.5px; font-weight: 600;
+      display: flex; justify-content: space-between; align-items: center; cursor: pointer;
+    }
+    .stop-item {
+      padding: 7px 10px; border-top: 1px solid #f1f5f9; cursor: pointer;
+      display: flex; gap: 8px; align-items: flex-start; font-size: 12.5px;
+    }
+    .stop-item:hover { background: #f8fafc; }
+    .stop-num {
+      width: 22px; height: 22px; border-radius: 50%; color: #fff;
+      font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; margin-top: 1px;
+    }
+    .stop-body { min-width: 0; flex: 1; line-height: 1.35; }
+    .stop-name { font-weight: 600; color: #0f172a; word-break: break-word; }
+    .stop-meta { font-size: 11px; color: #64748b; margin-top: 2px; }
+    .gps-pill {
+      display: inline-block; margin-top: 3px; padding: 1px 6px;
+      border-radius: 10px; font-size: 10.5px; font-weight: 600;
+    }
+    .gps-ok   { background: #dcfce7; color: #166534; }
+    .gps-warn { background: #fee2e2; color: #991b1b; }
 
-    .stop-card {
-      border: 1.5px solid #e2e8f0; border-radius: 10px;
-      padding: 9px 11px; margin-bottom: 8px; cursor: pointer;
-      transition: all 0.18s; background: #fff;
-    }
-    .stop-card:hover { border-color: #93c5fd; background: #f8fbff; }
-    .stop-card.active {
-      border-color: #1a73e8; background: #eff6ff;
-      box-shadow: 0 3px 10px rgba(26,115,232,0.2);
-    }
-    .stop-head { display: flex; align-items: flex-start; gap: 8px; }
-    .seq-dot {
-      min-width: 26px; height: 26px; border-radius: 50%;
-      color: #fff; font-weight: 700; font-size: 12.5px;
-      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
-    }
-    .stop-title { font-weight: 600; font-size: 13.5px; color: #0f172a; line-height: 1.35; }
-    .stop-meta { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; font-size: 11.5px; color: #475569; }
-    .tag { padding: 1px 7px; border-radius: 10px; font-size: 11px; font-weight: 500; display: inline-block; }
-    .tag-time { background: #dbeafe; color: #1d4ed8; font-weight: 600; }
-    .tag-code { background: #f1f5f9; color: #334155; font-family: monospace; }
-    .tag-new { background: #fef3c7; color: #b45309; }
-    .tag-km { background: #dcfce7; color: #15803d; }
-    .tag-nocoord { background: #fee2e2; color: #b91c1c; }
-    .stop-detail {
-      margin-top: 6px; padding-top: 5px; border-top: 1px dashed #e2e8f0;
-      font-size: 12px; color: #334155; line-height: 1.45;
-    }
-
-    .custom-pin {
-      width: 28px; height: 28px; border-radius: 50%;
-      color: #fff; font-family: 'Kanit', sans-serif; font-weight: 700; font-size: 12.5px;
+    /* หมุดบนแผนที่ */
+    .place-pin {
+      width: 26px; height: 26px; border-radius: 50%; color: #fff;
+      border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,0.35);
       display: flex; align-items: center; justify-content: center;
-      border: 2.5px solid #fff; box-shadow: 0 2px 7px rgba(0,0,0,0.38);
-      transition: transform 0.2s;
+      font-family: 'Kanit', sans-serif; font-size: 12px; font-weight: 700;
     }
-    .pin-active { transform: scale(1.35); border-color: #fbbc04; z-index: 999 !important; }
+    .rep-gps-pin {
+      padding: 2px 6px; border-radius: 12px; color: #fff;
+      border: 2px solid #fff; box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+      font-family: 'Kanit', sans-serif; font-size: 10.5px; font-weight: 700;
+      white-space: nowrap; text-align: center;
+    }
+    .dist-tooltip {
+      background: rgba(15,23,42,0.86); color: #fff; border: none;
+      border-radius: 4px; padding: 1px 5px; font-family: 'Kanit', sans-serif;
+      font-size: 10.5px; font-weight: 600; box-shadow: none;
+    }
 
-    .empty-screen {
-      flex: 1; display: flex; flex-direction: column; align-items: center;
-      justify-content: center; text-align: center; padding: 24px;
+    .popup-box { font-family: 'Kanit', sans-serif; font-size: 12.5px; line-height: 1.45; min-width: 200px; }
+    .popup-title { font-weight: 700; font-size: 13.5px; color: #1e3a8a; margin-bottom: 4px; }
+    .popup-link {
+      display: inline-block; margin-top: 6px; padding: 3px 9px; border-radius: 6px;
+      background: #e8f0fe; color: #1a73e8; text-decoration: none; font-weight: 600; font-size: 11.5px;
     }
-    .empty-card {
-      background: #fff; padding: 30px 24px; border-radius: 16px;
-      box-shadow: 0 6px 24px rgba(0,0,0,0.08); max-width: 460px; width: 100%;
+
+    /* แถบอธิบายสีเมื่อเปิดโหมด GPS ผท. */
+    .gps-legend {
+      position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%);
+      z-index: 700; background: rgba(15,23,42,0.9); color: #fff;
+      padding: 6px 12px; border-radius: 20px; font-size: 11.5px;
+      display: none; align-items: center; gap: 10px; white-space: nowrap;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.28);
     }
-    .empty-card h2 { color: #1e3a8a; margin-bottom: 10px; font-size: 21px; }
-    .empty-card p { color: #475569; font-size: 14px; line-height: 1.6; margin-bottom: 18px; }
+
+    .error-screen {
+      position: fixed; inset: 0; background: #f8fafc; z-index: 2000;
+      display: none; flex-direction: column; align-items: center; justify-content: center;
+      padding: 24px; text-align: center; gap: 10px;
+    }
 
     @media (max-width: 768px) {
-      .main-wrap { flex-direction: column; }
-      .map-container { flex: none; height: 46%; width: 100%; }
-      .sidebar { flex: 1; max-width: 100%; min-width: 0; border-left: none; border-top: 2px solid #cbd5e1; }
-      .topbar { padding: 7px 10px; }
-      .title-text { font-size: 13.5px; }
+      .sidebar {
+        position: absolute; top: 0; left: 0; bottom: 0;
+        transform: translateX(-105%); box-shadow: 4px 0 18px rgba(0,0,0,0.2);
+      }
+      .sidebar.open { transform: translateX(0); }
     }
   </style>
 </head>
 <body>
-
-  <div class="topbar" id="topbar" style="display:none;">
-    <div class="topbar-left">
-      <span class="brand-tag">PLUS</span>
-      <span class="zone-badge" id="hdrZone">ZONE</span>
-      <select class="zone-select" id="zoneSelect" style="display:none;" onchange="onZoneChange()"></select>
-      <span class="title-text" id="hdrDate">เส้นทางเข้าพบลูกค้า</span>
-      <div class="stats-bar" id="hdrStats"></div>
-    </div>
-    <div class="topbar-actions">
-      <button class="btn btn-play" id="btnPlay" onclick="toggleSimulation()">▶️ จำลองวิ่งทุกวัน</button>
-      <button class="btn btn-speed" id="btnSpeed" onclick="cycleSimSpeed()" title="สลับความเร็วจำลอง">⚡ 1x</button>
-      <a class="btn btn-gmap" id="btnGmap" href="#" target="_blank" style="display:none;">🗺️ Google Maps</a>
-    </div>
-  </div>
-
-  <div class="day-bar" id="dayBar"></div>
-
-  <div class="main-wrap" id="mainWrap" style="display:none;">
-    <div class="map-container">
-      <div class="sim-banner" id="simBanner"></div>
-      <div id="map"></div>
-    </div>
-    <div class="sidebar">
-      <div class="sidebar-header">
-        <span>📋 ลำดับการเข้าพบ (คลิกเพื่อซูมดูจุด)</span>
-        <span id="routeSourceTag" style="font-size:11px; color:#64748b;">-</span>
+<div class="app">
+  <div class="topbar">
+    <div class="brand">
+      <button class="btn-top" onclick="toggleSidebar()" title="เปิด/ปิดแถบรายการ">☰ รายการ</button>
+      <div style="min-width:0;">
+        <div class="brand-title" id="hdrTitle">🗺️ VISIT MAP PLUS</div>
+        <div class="brand-sub" id="hdrSub">กำลังโหลดข้อมูลเส้นทาง...</div>
       </div>
-      <div class="timeline-list" id="timelineList"></div>
     </div>
-  </div>
 
-  <div class="empty-screen" id="emptyScreen">
-    <div class="empty-card">
-      <h2>🗺️ VISIT MAP PLUS พร้อมใช้งาน!</h2>
-      <p>
-        หน้าแผนที่รวมทุกวันสำหรับแอดมิน (แยกจาก <b>index.html</b> ของตัวแทน)<br>
-        พิมพ์คำว่า <b>visit plus</b> ในช่องค้นหาเพื่อเปิดดูทุกวันรวดเดียวโดยไม่ต้องสร้าง Google Sheet
-      </p>
-      <button class="btn btn-play" style="font-size:14.5px; padding:10px 20px;" onclick="loadDemoMultiDay()">
-        🧪 ทดลองเปิดแผนที่รวมทุกวัน (Demo)
+    <div class="top-actions">
+      <!-- ปุ่ม Show / Hide GPS ตำแหน่ง ผท. (แสดงอัตโนมัติเมื่อลิงก์มีพิกัด ผท.) -->
+      <button id="btnToggleRepGps" class="btn-top btn-gps-off" style="display:none;" onclick="toggleRepGpsMode()">
+        👁️ GPS ผท.: ซ่อนอยู่
       </button>
+      <button class="btn-top" onclick="fitVisibleBounds()">🎯 จัดกลางแผนที่</button>
     </div>
   </div>
 
-  <script>
-    const PALETTE = [
-      '#1a73e8', '#059669', '#d97706', '#7c3aed', '#dc2626',
-      '#0891b2', '#db2777', '#4f46e5', '#65a30d', '#ea580c'
-    ];
+  <div class="main">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-controls">
+        <div class="filter-row">
+          <select id="zoneSelect" onchange="renderMap()"><option value="ALL">ทุกเขต (ALL)</option></select>
+          <select id="daySelect" onchange="renderMap()"><option value="ALL">ทุกวัน (ALL)</option></select>
+        </div>
+        <input type="search" id="searchInput" placeholder="🔎 ค้นหาสถานที่, รหัสลูกค้า, ยา..." oninput="renderMap()">
+        <div class="stats-bar">
+          <span id="statRoutes">0 เส้นทาง</span>
+          <span id="statStops">0 จุด</span>
+          <span id="statKm">0 กม.</span>
+        </div>
+      </div>
+      <div class="list-scroll" id="routeList"></div>
+    </aside>
 
-    let mapInstance = null;
-    let routeLayerGroup = null;
-    let allRoutes = [];
-    let filteredRoutes = [];
-    let uniqueDates = [];
-    let selectedZone = 'ALL';
-    let selectedDate = 'ALL'; // 'ALL' = รวมทุกวัน หรือ 'YYYY-MM-DD'
-    let flatStops = [];
-    let markerRefs = [];
-    let periodLabel = '';
+    <div id="map"></div>
 
-    let simTimer = null;
-    let simIndex = 0;
-    const SIM_SPEEDS = [
-      { label: '⚡ 1x', ms: 2200 },
-      { label: '⚡ 2x', ms: 1200 },
-      { label: '🐢 0.6x', ms: 3400 }
-    ];
-    let simSpeedIdx = 0;
+    <div class="gps-legend" id="gpsLegend">
+      <span>● วงกลมเลข = พิกัด รพ./ร้าน</span>
+      <span style="color:#4ade80;">📱 เขียว = ผท. กดส่งตรงจุด</span>
+      <span style="color:#f87171;">📱 แดง = ผท. กดส่งนอกจุด</span>
+    </div>
+  </div>
+</div>
 
-    function escHtml(str) {
-      return String(str || '')
-        .replace(/&/g, '&amp;').replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+<div class="error-screen" id="errorScreen">
+  <div style="font-size:40px;">🗺️</div>
+  <h2 id="errTitle" style="color:#dc2626;">ไม่พบข้อมูลแผนที่</h2>
+  <p id="errMsg" style="color:#475569; max-width:420px; font-size:14px;"></p>
+</div>
+
+<script>
+  const ROUTE_COLORS = [
+    '#1a73e8', '#0f9d58', '#d97706', '#7c3aed', '#db2777',
+    '#0891b2', '#ea580c', '#4f46e5', '#059669', '#b91c1c'
+  ];
+
+  let map, placesLayer, linesLayer, repGpsLayer;
+  let allRoutes = [];
+  let hasAnyRepGps = false;
+  let showRepGps = false; // ค่าเริ่มต้น = ซ่อนตำแหน่ง GPS ผท.
+  let markerRefMap = {};
+  let currentBounds = null;
+
+  function esc(s) {
+    return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function decodeBase64UrlToUint8(b64url) {
+    let b64 = b64url.replace(/-/g, '+').replace(/_/g, '/');
+    while (b64.length % 4) b64 += '=';
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return bytes;
+  }
+
+  function initMap() {
+    map = L.map('map', { zoomControl: true }).setView([13.7563, 100.5018], 6);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap'
+    }).addTo(map);
+
+    linesLayer  = L.layerGroup().addTo(map);
+    placesLayer = L.layerGroup().addTo(map);
+    repGpsLayer = L.layerGroup(); // ยังไม่ addTo(map) เพราะค่าเริ่มต้นคือซ่อน GPS ผท.
+  }
+
+  function toggleSidebar() {
+    document.getElementById('sidebar').classList.toggle('open');
+  }
+
+  function toggleRepGpsMode() {
+    showRepGps = !showRepGps;
+    const btn = document.getElementById('btnToggleRepGps');
+    const legend = document.getElementById('gpsLegend');
+
+    if (showRepGps) {
+      repGpsLayer.addTo(map);
+      btn.className = 'btn-top btn-gps-on';
+      btn.innerHTML = '📍 GPS ผท.: กำลังแสดง';
+      legend.style.display = 'flex';
+    } else {
+      map.removeLayer(repGpsLayer);
+      btn.className = 'btn-top btn-gps-off';
+      btn.innerHTML = '👁️ GPS ผท.: ซ่อนอยู่';
+      legend.style.display = 'none';
+    }
+    // รีเรนเดอร์รายการด้านข้างเพื่อแสดง/ซ่อนป้ายสถานะ GPS ในแถบรายการด้วย
+    renderSidebarOnly();
+  }
+
+  function fitVisibleBounds() {
+    if (currentBounds && currentBounds.isValid()) {
+      map.fitBounds(currentBounds, { padding: [36, 36], maxZoom: 15 });
+    }
+  }
+
+  function focusStop(key) {
+    const m = markerRefMap[key];
+    if (m) {
+      map.setView(m.getLatLng(), Math.max(map.getZoom(), 14), { animate: true });
+      m.openPopup();
+      if (window.innerWidth <= 768) {
+        document.getElementById('sidebar').classList.remove('open');
+      }
+    }
+  }
+
+  function getFilteredRoutes() {
+    const zFilter = document.getElementById('zoneSelect').value;
+    const dFilter = document.getElementById('daySelect').value;
+    const kw = (document.getElementById('searchInput').value || '').trim().toLowerCase();
+
+    return allRoutes.map(rt => {
+      if (zFilter !== 'ALL' && rt.z !== zFilter) return null;
+      if (dFilter !== 'ALL' && rt.d !== dFilter) return null;
+      if (!kw) return rt;
+
+      const matchedStops = rt.stops.filter(s =>
+        (s.name + ' ' + s.code + ' ' + s.status + ' ' + s.drug + ' ' + s.comment + ' ' + rt.z + ' ' + rt.d)
+          .toLowerCase().includes(kw)
+      );
+      if (matchedStops.length === 0) return null;
+      return Object.assign({}, rt, { stops: matchedStops });
+    }).filter(Boolean);
+  }
+
+  function renderSidebarOnly() {
+    const filtered = getFilteredRoutes();
+    const listEl = document.getElementById('routeList');
+    if (filtered.length === 0) {
+      listEl.innerHTML = '<div style="text-align:center; padding:30px 10px; color:#64748b; font-size:13px;">ไม่พบจุดเข้าพบตามตัวกรอง</div>';
+      return;
     }
 
-    function formatThaiDate(isoStr) {
-      if (!isoStr || !/^\d{4}-\d{2}-\d{2}$/.test(isoStr)) return isoStr || '-';
-      const p = isoStr.split('-');
-      return `${p[2]}/${p[1]}/${parseInt(p[0], 10) + 543}`;
-    }
+    let html = '';
+    filtered.forEach((rt, rIdx) => {
+      const color = ROUTE_COLORS[rIdx % ROUTE_COLORS.length];
+      html += `<div class="route-card">
+        <div class="route-head" style="background:${color};" onclick="focusRoute('${esc(rt.d)}_${esc(rt.z)}')">
+          <span>📅 ${esc(rt.d)} • ${esc(rt.z)}</span>
+          <span>${rt.stops.length} จุด (~${rt.k} กม.)</span>
+        </div>`;
 
-    function formatShortDay(isoStr) {
-      if (!isoStr || !/^\d{4}-\d{2}-\d{2}$/.test(isoStr)) return isoStr || '-';
-      const p = isoStr.split('-');
-      return `${parseInt(p[2], 10)}/${parseInt(p[1], 10)}`;
-    }
-
-    function base64UrlToUint8Array(b64url) {
-      let b64 = b64url.replace(/-/g, '+').replace(/_/g, '/');
-      while (b64.length % 4) b64 += '=';
-      const bin = atob(b64);
-      const bytes = new Uint8Array(bin.length);
-      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-      return bytes;
-    }
-
-    function decodeHashPayload() {
-      const hash = window.location.hash || '';
-      if (!hash || hash.length < 4) return null;
-      try {
-        if (hash.startsWith('#m=')) {
-          const gzBytes = base64UrlToUint8Array(hash.substring(3));
-          const jsonStr = pako.ungzip(gzBytes, { to: 'string' });
-          return JSON.parse(jsonStr);
+      rt.stops.forEach(s => {
+        const key = `${rt.d}_${rt.z}_${s.seq}`;
+        let gpsPillHtml = '';
+        if (showRepGps && s.aLat !== null && s.aLng !== null) {
+          const isOk = (s.aFlag || '').includes('ตรงจุด');
+          const cls = isOk ? 'gps-ok' : 'gps-warn';
+          const distLabel = s.aDist ? ` • ห่าง ${esc(s.aDist)} กม.` : '';
+          gpsPillHtml = `<div class="gps-pill ${cls}">📱 ${esc(s.aFlag || 'มีพิกัด ผท.')}${distLabel}</div>`;
         }
-      } catch (e) {
-        console.error('Decode error:', e);
-        alert('❌ ข้อมูลลิงก์แผนที่ไม่สมบูรณ์ครับ');
-      }
-      return null;
-    }
 
-    function ensureMapInitialized() {
-      if (!mapInstance) {
-        mapInstance = L.map('map', { zoomControl: true }).setView([13.7563, 100.5018], 6);
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-          maxZoom: 19, attribution: '&copy; OpenStreetMap'
-        }).addTo(mapInstance);
-        routeLayerGroup = L.layerGroup().addTo(mapInstance);
-      }
-    }
-
-    function bootApp(data) {
-      if (!data || !Array.isArray(data.r) || data.r.length === 0) return;
-      periodLabel = data.p || '';
-
-      allRoutes = data.r.map(rt => {
-        const stops = (rt.s || []).map((arr, idx) => ({
-          seq: arr[0] || (idx + 1),
-          time: arr[1] || '-',
-          code: arr[2] || '',
-          name: arr[3] || '-',
-          lat: arr[4] || null,
-          lng: arr[5] || null,
-          status: arr[6] || '',
-          drug: arr[7] || '',
-          comment: arr[8] || '',
-          km: Number(arr[9] || 0)
-        }));
-        const sumKm = stops.reduce((acc, x) => acc + (x.km || 0), 0);
-        return {
-          zone: rt.z || data.z || '-',
-          date: rt.d || '-',
-          totalKm: rt.k !== undefined ? Number(rt.k) : Math.round(sumKm * 10) / 10,
-          stops
-        };
+        html += `<div class="stop-item" onclick="focusStop('${esc(key)}')">
+          <div class="stop-num" style="background:${color};">${s.seq}</div>
+          <div class="stop-body">
+            <div class="stop-name">${esc(s.time)} ${esc(s.name)}</div>
+            <div class="stop-meta">${s.code ? '[' + esc(s.code) + '] ' : ''}${esc(s.status || '-')}</div>
+            ${s.drug ? `<div class="stop-meta" style="color:#1e40af;">💊 ${esc(s.drug)}</div>` : ''}
+            ${gpsPillHtml}
+          </div>
+        </div>`;
       });
 
-      allRoutes.sort((a, b) => a.date !== b.date ? a.date.localeCompare(b.date) : a.zone.localeCompare(b.zone));
+      html += `</div>`;
+    });
+    listEl.innerHTML = html;
+  }
 
-      document.getElementById('emptyScreen').style.display = 'none';
-      document.getElementById('topbar').style.display = 'flex';
-      document.getElementById('mainWrap').style.display = 'flex';
-
-      const uniqueZones = [...new Set(allRoutes.map(r => r.zone))].sort();
-      const hdrZone = document.getElementById('hdrZone');
-      const zoneSel = document.getElementById('zoneSelect');
-
-      if (uniqueZones.length > 1) {
-        hdrZone.style.display = 'none';
-        zoneSel.style.display = 'inline-block';
-        zoneSel.innerHTML = `<option value="ALL">📍 ทุกเขต (${uniqueZones.length} เขต)</option>` +
-          uniqueZones.map(z => `<option value="${escHtml(z)}">เขต ${escHtml(z)}</option>`).join('');
-        selectedZone = 'ALL';
-      } else {
-        zoneSel.style.display = 'none';
-        hdrZone.style.display = 'inline-block';
-        hdrZone.textContent = `เขต ${uniqueZones[0]}`;
-        selectedZone = uniqueZones[0];
+  let routeBoundsMap = {};
+  function focusRoute(rKey) {
+    const b = routeBoundsMap[rKey];
+    if (b && b.isValid()) {
+      map.fitBounds(b, { padding: [40, 40], maxZoom: 15 });
+      if (window.innerWidth <= 768) {
+        document.getElementById('sidebar').classList.remove('open');
       }
-
-      ensureMapInitialized();
-      applyZoneFilter();
     }
+  }
 
-    function onZoneChange() {
-      stopSimulation();
-      selectedZone = document.getElementById('zoneSelect').value;
-      applyZoneFilter();
-    }
+  function renderMap() {
+    linesLayer.clearLayers();
+    placesLayer.clearLayers();
+    repGpsLayer.clearLayers();
+    markerRefMap = {};
+    routeBoundsMap = {};
 
-    function applyZoneFilter() {
-      filteredRoutes = selectedZone === 'ALL'
-        ? allRoutes.slice()
-        : allRoutes.filter(r => r.zone === selectedZone);
+    const filtered = getFilteredRoutes();
+    const bounds = L.latLngBounds([]);
+    let totalStops = 0;
+    let totalKm = 0;
 
-      uniqueDates = [...new Set(filteredRoutes.map(r => r.date))].sort();
-      selectedDate = uniqueDates.length > 1 ? 'ALL' : (uniqueDates[0] || 'ALL');
+    filtered.forEach((rt, rIdx) => {
+      const color = ROUTE_COLORS[rIdx % ROUTE_COLORS.length];
+      const latlngs = [];
+      const rKey = `${rt.d}_${rt.z}`;
+      const rBounds = L.latLngBounds([]);
+      totalKm += Number(rt.k) || 0;
 
-      const dayBar = document.getElementById('dayBar');
-      dayBar.style.display = uniqueDates.length > 1 ? 'flex' : 'none';
+      rt.stops.forEach(s => {
+        totalStops++;
+        const key = `${rt.d}_${rt.z}_${s.seq}`;
 
-      renderDayBar();
-      renderCurrentView();
-    }
+        // 1. หมุดสถานที่อ้างอิง (รพ. / คลินิก / ร้านยา)
+        if (s.lat !== null && s.lng !== null) {
+          const pt = [s.lat, s.lng];
+          latlngs.push(pt);
+          bounds.extend(pt);
+          rBounds.extend(pt);
 
-    function renderDayBar() {
-      const dayBar = document.getElementById('dayBar');
-      if (uniqueDates.length <= 1) return;
+          const icon = L.divIcon({
+            className: '',
+            html: `<div class="place-pin" style="background:${color};">${s.seq}</div>`,
+            iconSize: [26, 26],
+            iconAnchor: [13, 13]
+          });
 
-      const totalStops = filteredRoutes.reduce((sum, r) => sum + r.stops.length, 0);
-      let html = `
-        <button class="day-chip ${selectedDate === 'ALL' ? 'active' : ''}" onclick="selectDate('ALL')">
-          🗺️ รวมทุกวัน (${uniqueDates.length} วัน • ${totalStops} จุด)
-        </button>
-      `;
-
-      uniqueDates.forEach((dStr, idx) => {
-        const col = PALETTE[idx % PALETTE.length];
-        const dayStopsCount = filteredRoutes
-          .filter(r => r.date === dStr)
-          .reduce((s, r) => s + r.stops.length, 0);
-        html += `
-          <button class="day-chip ${selectedDate === dStr ? 'active' : ''}" onclick="selectDate('${escHtml(dStr)}')">
-            <span class="day-dot" style="background:${col};"></span>
-            ${formatShortDay(dStr)} (${dayStopsCount})
-          </button>
-        `;
-      });
-
-      dayBar.innerHTML = html;
-    }
-
-    function selectDate(dStr) {
-      stopSimulation();
-      selectedDate = dStr;
-      renderDayBar();
-      renderCurrentView();
-    }
-
-    function renderCurrentView() {
-      stopSimulation();
-      routeLayerGroup.clearLayers();
-      flatStops = [];
-      markerRefs = [];
-
-      const activeRoutes = selectedDate === 'ALL'
-        ? filteredRoutes
-        : filteredRoutes.filter(r => r.date === selectedDate);
-
-      const activeDates = [...new Set(activeRoutes.map(r => r.date))];
-      const totalStops = activeRoutes.reduce((s, r) => s + r.stops.length, 0);
-      const totalKm = activeRoutes.reduce((s, r) => s + (r.totalKm || 0), 0);
-
-      const hdrDate = document.getElementById('hdrDate');
-      if (selectedDate === 'ALL') {
-        hdrDate.textContent = periodLabel ? `รวมทุกวัน เดือน ${periodLabel}` : `รวม ${activeDates.length} วัน`;
-        document.title = `VISIT PLUS (${selectedZone}) รวม ${activeDates.length} วัน`;
-      } else {
-        hdrDate.textContent = `วันที่ ${formatThaiDate(selectedDate)}`;
-        document.title = `VISIT PLUS (${selectedZone}) ${formatThaiDate(selectedDate)}`;
-      }
-
-      document.getElementById('hdrStats').innerHTML = `
-        <span class="stat-pill">📅 ${activeDates.length} วัน</span>
-        <span class="stat-pill">📍 ${totalStops} จุด</span>
-        <span class="stat-pill">🚗 ~${totalKm.toFixed(1)} กม.</span>
-      `;
-
-      // ปุ่ม Google Maps (แสดงเมื่อดูเส้นทางเดียว 1 เขต 1 วัน)
-      const gmapBtn = document.getElementById('btnGmap');
-      if (activeRoutes.length === 1) {
-        const validPts = activeRoutes[0].stops.filter(s => s.lat && s.lng);
-        if (validPts.length >= 2) {
-          gmapBtn.href = `https://www.google.com/maps/dir/${validPts.slice(0, 10).map(x => `${x.lat},${x.lng}`).join('/')}`;
-          gmapBtn.style.display = 'inline-flex';
-        } else if (validPts.length === 1) {
-          gmapBtn.href = `https://www.google.com/maps/search/?api=1&query=${validPts[0].lat},${validPts[0].lng}`;
-          gmapBtn.style.display = 'inline-flex';
-        } else {
-          gmapBtn.style.display = 'none';
-        }
-      } else {
-        gmapBtn.style.display = 'none';
-      }
-
-      const listEl = document.getElementById('timelineList');
-      listEl.innerHTML = '';
-      const allBounds = [];
-      const useOsrm = activeRoutes.length <= 8;
-
-      activeRoutes.forEach((rt, rIdx) => {
-        const colorIdx = selectedZone === 'ALL' ? rIdx : Math.max(0, uniqueDates.indexOf(rt.date));
-        const routeColor = PALETTE[colorIdx % PALETTE.length];
-        const thaiDate = formatThaiDate(rt.date);
-
-        const dayHeader = document.createElement('div');
-        dayHeader.className = 'day-group-header';
-        dayHeader.style.background = routeColor;
-        dayHeader.innerHTML = `
-          <span>📅 ${thaiDate} ${selectedZone === 'ALL' ? `• เขต ${escHtml(rt.zone)}` : ''}</span>
-          <span style="font-size:11.5px; opacity:0.95;">${rt.stops.length} จุด • ~${(rt.totalKm || 0).toFixed(1)} กม.</span>
-        `;
-        listEl.appendChild(dayHeader);
-
-        const dayCoordStops = [];
-        const dayBounds = [];
-
-        rt.stops.forEach((st, sIdx) => {
-          const gIdx = flatStops.length;
-          flatStops.push({ gIdx, route: rt, stop: st, routeColor, thaiDate });
-
-          const hasCoord = !!(st.lat && st.lng);
-          const codeTag = st.code
-            ? `<span class="tag ${st.code === 'NEW' ? 'tag-new' : 'tag-code'}">${escHtml(st.code)}</span>`
-            : '';
-          const kmTag = (sIdx > 0 && st.km > 0)
-            ? `<span class="tag tag-km">+${st.km.toFixed(1)} กม.</span>`
-            : '';
-
-          const card = document.createElement('div');
-          card.className = 'stop-card';
-          card.id = `card-${gIdx}`;
-          card.onclick = () => { stopSimulation(); focusStop(gIdx); };
-          card.innerHTML = `
-            <div class="stop-head">
-              <div class="seq-dot" style="background:${routeColor};">${st.seq}</div>
-              <div style="flex:1; min-width:0;">
-                <div class="stop-title">${escHtml(st.name)}</div>
-                <div class="stop-meta">
-                  <span class="tag tag-time">🕒 ${escHtml(st.time)}</span>
-                  ${codeTag}
-                  ${kmTag}
-                  ${!hasCoord ? '<span class="tag tag-nocoord">ไม่มีพิกัด</span>' : ''}
-                </div>
-              </div>
+          const popupHtml = `
+            <div class="popup-box">
+              <div class="popup-title">${s.seq}. ${esc(s.name)}</div>
+              <div><b>วันที่/เวลา:</b> ${esc(rt.d)} (${esc(s.time)}) • <b>เขต:</b> ${esc(rt.z)}</div>
+              ${s.code ? `<div><b>รหัสลูกค้า:</b> ${esc(s.code)}</div>` : ''}
+              ${s.status ? `<div><b>สถานะ:</b> ${esc(s.status)}</div>` : ''}
+              ${s.drug ? `<div><b>ยาที่นำเสนอ:</b> ${esc(s.drug)}</div>` : ''}
+              ${s.comment ? `<div><b>คอมเมนต์:</b> ${esc(s.comment)}</div>` : ''}
+              ${s.legKm > 0 ? `<div><b>ระยะจากจุดก่อน:</b> ~${s.legKm} กม.</div>` : ''}
+              <a class="popup-link" href="https://www.google.com/maps?q=${s.lat},${s.lng}" target="_blank" rel="noopener">🧭 เปิดใน Google Maps</a>
             </div>
-            ${(st.status || st.drug || st.comment) ? `
-              <div class="stop-detail">
-                ${st.status ? `<div><b>สถานะ:</b> ${escHtml(st.status)}</div>` : ''}
-                ${st.drug ? `<div><b>ยา:</b> ${escHtml(st.drug)}</div>` : ''}
-                ${st.comment ? `<div><b>คอมเมนต์:</b> ${escHtml(st.comment)}</div>` : ''}
-              </div>
-            ` : ''}
           `;
-          listEl.appendChild(card);
 
-          if (hasCoord) {
-            const icon = L.divIcon({
-              className: '',
-              html: `<div class="custom-pin" id="pin-${gIdx}" style="background:${routeColor};">${st.seq}</div>`,
-              iconSize: [28, 28], iconAnchor: [14, 14], popupAnchor: [0, -15]
-            });
+          const m = L.marker(pt, { icon: icon }).bindPopup(popupHtml);
+          m.addTo(placesLayer);
+          markerRefMap[key] = m;
+        }
 
-            const popupHtml = `
-              <div style="font-family:'Kanit',sans-serif; min-width:210px; max-width:280px; line-height:1.45;">
-                <div style="font-weight:700; color:${routeColor}; font-size:13.5px; margin-bottom:3px;">
-                  📅 ${thaiDate} (${escHtml(rt.zone)}) • จุดที่ ${st.seq} • ${escHtml(st.time)} น.
-                </div>
-                <div style="font-weight:600; font-size:13.5px; color:#0f172a; margin-bottom:4px;">
-                  ${escHtml(st.name)} ${st.code ? `<span style="font-size:11px; color:#64748b;">[${escHtml(st.code)}]</span>` : ''}
-                </div>
-                ${st.status ? `<div style="font-size:12px;"><b>สถานะ:</b> ${escHtml(st.status)}</div>` : ''}
-                ${st.drug ? `<div style="font-size:12px;"><b>ยาที่นำเสนอ:</b> ${escHtml(st.drug)}</div>` : ''}
-                ${st.comment ? `<div style="font-size:12px; color:#b45309;"><b>หมายเหตุ:</b> ${escHtml(st.comment)}</div>` : ''}
-                ${(sIdx > 0 && st.km > 0) ? `<div style="font-size:11.5px; color:#15803d; margin-top:3px;">🚗 ห่างจุดก่อน ~${st.km.toFixed(1)} กม.</div>` : ''}
-              </div>
-            `;
+        // 2. หมุด GPS ตำแหน่งจริงของ ผท. + เส้นประเชื่อมจุดอ้างอิง (อยู่ใน repGpsLayer สำหรับ Show/Hide)
+        if (s.aLat !== null && s.aLng !== null) {
+          const aPt = [s.aLat, s.aLng];
+          const isOk = (s.aFlag || '').includes('ตรงจุด');
+          const gpsColor = isOk ? '#16a34a' : '#dc2626';
 
-            const marker = L.marker([st.lat, st.lng], { icon }).addTo(routeLayerGroup).bindPopup(popupHtml);
-            marker.on('click', () => { stopSimulation(); highlightCardOnly(gIdx); });
-            markerRefs[gIdx] = marker;
-            dayCoordStops.push(st);
-            dayBounds.push([st.lat, st.lng]);
-            allBounds.push([st.lat, st.lng]);
-          } else {
-            markerRefs[gIdx] = null;
-          }
-        });
+          const repIcon = L.divIcon({
+            className: '',
+            html: `<div class="rep-gps-pin" style="background:${gpsColor};">📱${s.seq}</div>`,
+            iconSize: [40, 22],
+            iconAnchor: [20, 11]
+          });
 
-        if (dayBounds.length >= 2) {
-          const poly = L.polyline(dayBounds, {
-            color: routeColor,
-            weight: 3.5,
-            dashArray: useOsrm ? '6, 7' : null,
-            opacity: 0.78
-          }).addTo(routeLayerGroup);
+          const repPopup = `
+            <div class="popup-box">
+              <div class="popup-title" style="color:${gpsColor};">📱 พิกัดมือถือ ผท. (จุดที่ ${s.seq})</div>
+              <div><b>สถานที่อ้างอิง:</b> ${esc(s.name)}</div>
+              <div><b>วัน/เวลาอ้างอิง:</b> ${esc(rt.d)} (${esc(s.time)}) • เขต ${esc(rt.z)}</div>
+              ${s.aFlag ? `<div><b>ผลตรวจ GPS:</b> <b style="color:${gpsColor};">${esc(s.aFlag)}</b></div>` : ''}
+              ${s.aDist ? `<div><b>ห่างจากสถานที่:</b> ${esc(s.aDist)} กม.</div>` : ''}
+              ${s.aLogged ? `<div><b>เวลากดส่งจริง:</b> ${esc(s.aLogged)}</div>` : ''}
+              <div><b>พิกัดมือถือ:</b> ${s.aLat}, ${s.aLng}</div>
+              <a class="popup-link" href="https://www.google.com/maps?q=${s.aLat},${s.aLng}" target="_blank" rel="noopener">📍 ดูพิกัด ผท. ใน Google Maps</a>
+            </div>
+          `;
 
-          if (useOsrm) {
-            fetchOsrmRoad(dayCoordStops, routeColor, poly);
+          L.marker(aPt, { icon: repIcon, zIndexOffset: 500 })
+            .bindPopup(repPopup)
+            .addTo(repGpsLayer);
+
+          // วาดเส้นประเชื่อมสถานที่อ้างอิง <-> พิกัดมือถือ ผท.
+          if (s.lat !== null && s.lng !== null) {
+            const line = L.polyline([[s.lat, s.lng], aPt], {
+              color: gpsColor,
+              weight: 2.2,
+              dashArray: '6, 6',
+              opacity: 0.9
+            }).addTo(repGpsLayer);
+
+            if (s.aDist) {
+              line.bindTooltip(`ห่าง ${s.aDist} กม.`, {
+                sticky: true,
+                className: 'dist-tooltip'
+              });
+            }
           }
         }
       });
 
-      const tag = document.getElementById('routeSourceTag');
-      if (allBounds.length === 1) {
-        mapInstance.setView(allBounds[0], 14);
-        tag.textContent = '1 จุดเข้าพบ';
-      } else if (allBounds.length >= 2) {
-        mapInstance.fitBounds(allBounds, { padding: [40, 40] });
-        tag.textContent = useOsrm ? 'กำลังวาดเส้นถนนจริง...' : `ภาพรวม ${activeRoutes.length} เส้นทาง (คลิกเลือกวันเพื่อดูเส้นถนนจริง)`;
-      } else {
-        tag.textContent = 'ไม่พบพิกัด';
+      if (latlngs.length > 1) {
+        L.polyline(latlngs, { color: color, weight: 3.5, opacity: 0.78 }).addTo(linesLayer);
       }
+      if (rBounds.isValid()) routeBoundsMap[rKey] = rBounds;
+    });
 
-      document.getElementById('btnPlay').textContent = activeRoutes.length > 1 ? '▶️ จำลองวิ่งทุกวัน' : '▶️ จำลองเส้นทาง';
-      setTimeout(() => { if (mapInstance) mapInstance.invalidateSize(); }, 200);
-    }
+    currentBounds = bounds;
+    document.getElementById('statRoutes').textContent = `${filtered.length} เส้นทาง`;
+    document.getElementById('statStops').textContent = `${totalStops} จุด`;
+    document.getElementById('statKm').textContent = `${(Math.round(totalKm * 10) / 10).toLocaleString()} กม.`;
 
-    function fetchOsrmRoad(validStops, color, tempPoly) {
-      const coordsStr = validStops.map(s => `${s.lng},${s.lat}`).join(';');
-      const url = `https://router.project-osrm.org/route/v1/driving/${coordsStr}?overview=full&geometries=geojson`;
-      fetch(url)
-        .then(r => r.json())
-        .then(res => {
-          if (res && res.code === 'Ok' && res.routes && res.routes.length > 0 && routeLayerGroup.hasLayer(tempPoly)) {
-            routeLayerGroup.removeLayer(tempPoly);
-            L.geoJSON(res.routes[0].geometry, {
-              style: { color: color, weight: 4.5, opacity: 0.85 }
-            }).addTo(routeLayerGroup);
-            const tag = document.getElementById('routeSourceTag');
-            tag.textContent = '✅ เส้นทางถนนจริง';
-            tag.style.color = '#059669';
-          }
-        })
-        .catch(() => {});
-    }
+    renderSidebarOnly();
+    fitVisibleBounds();
+  }
 
-    function highlightCardOnly(gIdx) {
-      document.querySelectorAll('.stop-card').forEach(el => el.classList.remove('active'));
-      document.querySelectorAll('.custom-pin').forEach(el => el.classList.remove('pin-active'));
-      const card = document.getElementById(`card-${gIdx}`);
-      if (card) {
-        card.classList.add('active');
-        card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-      }
-      const pin = document.getElementById(`pin-${gIdx}`);
-      if (pin) pin.classList.add('pin-active');
-    }
-
-    function focusStop(gIdx) {
-      highlightCardOnly(gIdx);
-      const marker = markerRefs[gIdx];
-      if (marker && mapInstance) {
-        if (mapInstance.getZoom() < 11) {
-          mapInstance.setView(marker.getLatLng(), 12, { animate: true });
-        } else {
-          mapInstance.panTo(marker.getLatLng(), { animate: true, duration: 0.55 });
-        }
-        marker.openPopup();
-      }
-    }
-
-    function cycleSimSpeed() {
-      simSpeedIdx = (simSpeedIdx + 1) % SIM_SPEEDS.length;
-      document.getElementById('btnSpeed').textContent = SIM_SPEEDS[simSpeedIdx].label;
-      if (simTimer) {
-        clearInterval(simTimer);
-        simTimer = setInterval(stepSimulation, SIM_SPEEDS[simSpeedIdx].ms);
-      }
-    }
-
-    function stepSimulation() {
-      if (simIndex >= flatStops.length) {
-        stopSimulation();
+  function loadFromHash() {
+    try {
+      const hash = window.location.hash || '';
+      const match = hash.match(/#m=([A-Za-z0-9\-_]+)/);
+      if (!match) {
+        showError('ไม่พบข้อมูลเส้นทางในลิงก์', 'กรุณาเปิดลิงก์จากคำสั่ง visit plus ในระบบออเดอร์ครับ');
         return;
       }
-      const item = flatStops[simIndex];
-      const banner = document.getElementById('simBanner');
-      banner.style.display = 'flex';
-      banner.innerHTML = `<span class="day-dot" style="background:${item.routeColor}; width:11px; height:11px;"></span>
-        <span>วันที่ ${item.thaiDate} (${escHtml(item.route.zone)}) • จุดที่ ${item.stop.seq} • ${escHtml(item.stop.time)} น. • ${escHtml(item.stop.name)}</span>`;
-      focusStop(simIndex);
-      simIndex++;
-    }
 
-    function toggleSimulation() {
-      if (simTimer) { stopSimulation(); return; }
-      if (flatStops.length === 0) return;
+      const bytes = decodeBase64UrlToUint8(match[1]);
+      const jsonStr = pako.ungzip(bytes, { to: 'string' });
+      const payload = JSON.parse(jsonStr);
 
-      const btn = document.getElementById('btnPlay');
-      btn.textContent = '⏹️ หยุดจำลอง';
-      btn.classList.add('playing');
-      simIndex = 0;
-      stepSimulation();
-      simTimer = setInterval(stepSimulation, SIM_SPEEDS[simSpeedIdx].ms);
-    }
+      document.getElementById('hdrTitle').textContent = `🗺️ VISIT MAP PLUS (${payload.z || 'ALL'})`;
+      document.getElementById('hdrSub').textContent = payload.p ? `ประจำเดือน ${payload.p}` : 'แผนที่สรุปเส้นทางเข้าพบ';
 
-    function stopSimulation() {
-      if (simTimer) { clearInterval(simTimer); simTimer = null; }
-      const btn = document.getElementById('btnPlay');
-      if (btn) {
-        btn.textContent = (selectedDate === 'ALL' && uniqueDates.length > 1) ? '▶️ จำลองวิ่งทุกวัน' : '▶️ จำลองเส้นทาง';
-        btn.classList.remove('playing');
-      }
-      const banner = document.getElementById('simBanner');
-      if (banner) banner.style.display = 'none';
-    }
+      const zoneSet = new Set();
+      const daySet = new Set();
+      hasAnyRepGps = false;
 
-    function loadDemoMultiDay() {
-      bootApp({
-        z: 'ALL', p: '12/2569',
-        r: [
-          { d: '2026-12-01', z: 'PE3', k: 18.4, s: [
-            [1, '09:00', '30H1001', 'รพ.มหาราชนครราชสีมา', 14.9912, 102.1049, 'นำเสนอสินค้า', 'Lintaz, Merogram', 'พบฝ่ายเภสัช', 0],
-            [2, '11:15', '30DT205', 'คลินิกเวชกรรมหัวทะเล', 14.9625, 102.1520, 'ตามหนี้/วางบิล', 'Koact', 'วางบิลเรียบร้อย', 8.4],
-            [3, '14:00', '30SP109', 'ร้านยาจอหอเภสัช', 15.0398, 102.1385, 'เยี่ยมเยียน', 'SodaMint', 'สั่งของเพิ่ม', 10.0]
-          ]},
-          { d: '2026-12-02', z: 'PE3', k: 46.2, s: [
-            [1, '09:30', '30H2011', 'รพ.ปักธงชัย', 14.7180, 102.0205, 'นำเสนอสินค้า', 'Potasee', 'ส่งตัวอย่างยา', 0],
-            [2, '13:30', 'NEW', 'ร้านยาวังน้ำเขียวเภสัช (ใหม่)', 14.4382, 101.8745, 'เสนอราคา', 'Chalocane', 'ฝากแคตตาล็อก', 46.2]
-          ]},
-          { d: '2026-12-03', z: 'PE3', k: 31.5, s: [
-            [1, '08:45', '30H3005', 'รพ.ปากช่องนานา', 14.7068, 101.4167, 'ตามหนี้/วางบิล', 'Lintaz', 'รับเช็คเรียบร้อย', 0],
-            [2, '11:30', '30DT308', 'คลินิกหมอสีคิ้ว', 14.8920, 101.7215, 'นำเสนอสินค้า', 'Koact, SodaMint', 'สนใจโปรโมชัน', 31.5]
-          ]}
-        ]
+      allRoutes = (payload.r || []).map(rt => {
+        zoneSet.add(rt.z);
+        daySet.add(rt.d);
+        const stops = (rt.s || []).map(arr => {
+          const aLat = (arr.length > 10 && arr[10] !== null && arr[10] !== undefined) ? Number(arr[10]) : null;
+          const aLng = (arr.length > 11 && arr[11] !== null && arr[11] !== undefined) ? Number(arr[11]) : null;
+          if (aLat !== null && aLng !== null) hasAnyRepGps = true;
+
+          return {
+            seq: arr[0],
+            time: arr[1] || '',
+            code: arr[2] || '',
+            name: arr[3] || '-',
+            lat: (arr[4] !== null && arr[4] !== undefined) ? Number(arr[4]) : null,
+            lng: (arr[5] !== null && arr[5] !== undefined) ? Number(arr[5]) : null,
+            status: arr[6] || '',
+            drug: arr[7] || '',
+            comment: arr[8] || '',
+            legKm: Number(arr[9]) || 0,
+            aLat: aLat,
+            aLng: aLng,
+            aDist: arr.length > 12 ? String(arr[12] || '') : '',
+            aFlag: arr.length > 13 ? String(arr[13] || '') : '',
+            aLogged: arr.length > 14 ? String(arr[14] || '') : ''
+          };
+        });
+        return { d: rt.d, z: rt.z, k: rt.k || 0, stops: stops };
       });
-    }
 
-    function initPage() {
-      const parsed = decodeHashPayload();
-      if (parsed) bootApp(parsed);
+      const zSel = document.getElementById('zoneSelect');
+      Array.from(zoneSet).sort().forEach(z => {
+        zSel.innerHTML += `<option value="${esc(z)}">เขต ${esc(z)}</option>`;
+      });
+
+      const dSel = document.getElementById('daySelect');
+      Array.from(daySet).sort().forEach(d => {
+        dSel.innerHTML += `<option value="${esc(d)}">วันที่ ${esc(d)}</option>`;
+      });
+
+      // แสดงปุ่ม Show/Hide GPS ผท. เฉพาะเมื่อลิงก์นี้มีข้อมูลพิกัดมือถือ ผท. แนบมาด้วย
+      if (hasAnyRepGps) {
+        document.getElementById('btnToggleRepGps').style.display = 'inline-flex';
+      }
+
+      renderMap();
+    } catch (err) {
+      showError('ไม่สามารถอ่านข้อมูลแผนที่ได้', err.message || String(err));
     }
-    window.addEventListener('hashchange', initPage);
-    initPage();
-  </script>
+  }
+
+  function showError(title, msg) {
+    document.getElementById('errTitle').textContent = title;
+    document.getElementById('errMsg').textContent = msg;
+    document.getElementById('errorScreen').style.display = 'flex';
+  }
+
+  initMap();
+  loadFromHash();
+</script>
 </body>
 </html>
