@@ -61,8 +61,9 @@
     }
     .sidebar-controls select:focus, .sidebar-controls input:focus { border-color: #1a73e8; }
     .stats-bar {
-      display: flex; justify-content: space-between; font-size: 11.5px;
-      color: #475569; background: #e8f0fe; padding: 5px 9px; border-radius: 6px; font-weight: 600;
+      display: flex; justify-content: space-between; gap: 4px; flex-wrap: wrap;
+      font-size: 11.5px; color: #475569; background: #e8f0fe;
+      padding: 5px 9px; border-radius: 6px; font-weight: 600;
     }
     .list-scroll { flex: 1; overflow-y: auto; padding: 8px; }
 
@@ -72,7 +73,7 @@
     }
     .route-head {
       padding: 7px 10px; color: #fff; font-size: 12.5px; font-weight: 600;
-      display: flex; justify-content: space-between; align-items: center; cursor: pointer;
+      display: flex; justify-content: space-between; align-items: center; gap: 6px; cursor: pointer;
     }
     .stop-item {
       padding: 7px 10px; border-top: 1px solid #f1f5f9; cursor: pointer;
@@ -94,12 +95,37 @@
     .gps-ok   { background: #dcfce7; color: #166534; }
     .gps-warn { background: #fee2e2; color: #991b1b; }
 
+    /* กล่องรูปย่อในรายการด้านข้าง */
+    .side-photo-row {
+      margin-top: 5px; display: flex; align-items: center; gap: 8px;
+      background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 7px; padding: 4px 6px;
+    }
+    .side-photo-thumb {
+      width: 54px; height: 42px; object-fit: cover; border-radius: 5px;
+      border: 1px solid #cbd5e1; cursor: zoom-in; flex-shrink: 0; display: block;
+    }
+    .side-photo-btn {
+      border: none; background: #1a73e8; color: #fff; border-radius: 10px;
+      padding: 2px 8px; font-family: inherit; font-size: 10.5px; font-weight: 600; cursor: pointer;
+    }
+    .side-photo-link {
+      color: #1a73e8; font-size: 10.5px; font-weight: 600; text-decoration: none;
+    }
+
     /* หมุดบนแผนที่ */
     .place-pin {
+      position: relative;
       width: 26px; height: 26px; border-radius: 50%; color: #fff;
       border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,0.35);
       display: flex; align-items: center; justify-content: center;
       font-family: 'Kanit', sans-serif; font-size: 12px; font-weight: 700;
+    }
+    .pin-cam-dot {
+      position: absolute; top: -6px; right: -6px;
+      width: 15px; height: 15px; border-radius: 50%;
+      background: #f59e0b; color: #fff; border: 1.5px solid #fff;
+      font-size: 8.5px; display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.3);
     }
     .rep-gps-pin {
       padding: 2px 6px; border-radius: 12px; color: #fff;
@@ -113,7 +139,7 @@
       font-size: 10.5px; font-weight: 600; box-shadow: none;
     }
 
-    .popup-box { font-family: 'Kanit', sans-serif; font-size: 12.5px; line-height: 1.45; min-width: 200px; }
+    .popup-box { font-family: 'Kanit', sans-serif; font-size: 12.5px; line-height: 1.45; min-width: 205px; }
     .popup-title { font-weight: 700; font-size: 13.5px; color: #1e3a8a; margin-bottom: 4px; }
     .popup-link {
       display: inline-block; margin-top: 6px; padding: 3px 9px; border-radius: 6px;
@@ -156,7 +182,6 @@
     </div>
 
     <div class="top-actions">
-      <!-- ปุ่ม Show / Hide GPS ตำแหน่ง ผท. (แสดงอัตโนมัติเมื่อลิงก์มีพิกัด ผท.) -->
       <button id="btnToggleRepGps" class="btn-top btn-gps-off" style="display:none;" onclick="toggleRepGpsMode()">
         👁️ GPS ผท.: ซ่อนอยู่
       </button>
@@ -175,6 +200,7 @@
         <div class="stats-bar">
           <span id="statRoutes">0 เส้นทาง</span>
           <span id="statStops">0 จุด</span>
+          <span id="statPhotos" style="display:none; color:#6d28d9;">📸 0 รูป</span>
           <span id="statKm">0 กม.</span>
         </div>
       </div>
@@ -214,6 +240,74 @@
     return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   }
 
+  function escJsArg(s) {
+    return String(s || '')
+      .replace(/\\/g, '\\\\')
+      .replace(/'/g, "\\'")
+      .replace(/&/g, '&amp;')
+      .replace(/"/g, '&quot;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/\r?\n/g, ' ');
+  }
+
+  // 📸 ตัวช่วยสร้างภาพย่อใน Popup และเปิดดูภาพขนาดเต็ม (Lightbox)
+  function buildMapPhotoHtml_(photoId, caption) {
+    if (!photoId) return '';
+    const fid = String(photoId).trim();
+    const thumbUrl = 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(fid) + '&sz=w400';
+    const driveUrl = 'https://drive.google.com/file/d/' + encodeURIComponent(fid) + '/view';
+    const safeId = escJsArg(fid);
+    const safeCap = escJsArg(caption || 'รูปถ่ายหน้างาน');
+    return `
+      <div style="margin:7px 0 4px 0;">
+        <img src="${thumbUrl}" referrerpolicy="no-referrer"
+             onclick="openMapPhotoLightbox_('${safeId}', '${safeCap}')"
+             onerror="this.style.display='none'"
+             style="width:195px; max-height:135px; object-fit:cover; border-radius:6px; border:1px solid #cbd5e1; cursor:zoom-in; display:block; margin-bottom:4px;"
+             title="คลิกเพื่อขยายดูรูปเต็มจอ">
+        <div style="display:flex; gap:8px; align-items:center;">
+          <button type="button" onclick="openMapPhotoLightbox_('${safeId}', '${safeCap}')" style="border:none; background:#1a73e8; color:#fff; border-radius:6px; padding:2px 8px; font-family:'Kanit',sans-serif; font-size:11px; font-weight:600; cursor:pointer;">🔍 ขยายเต็มจอ</button>
+          <a href="${driveUrl}" target="_blank" rel="noopener" style="color:#1a73e8; font-weight:600; font-size:11.5px; text-decoration:none;">📸 เปิดใน Drive</a>
+        </div>
+      </div>
+    `;
+  }
+
+  function openMapPhotoLightbox_(photoId, caption) {
+    if (!photoId) return;
+    const existing = document.getElementById('mapPhotoLightboxOverlay');
+    if (existing) existing.remove();
+
+    const fid = String(photoId).trim();
+    const fullUrl = 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(fid) + '&sz=w1600';
+    const driveUrl = 'https://drive.google.com/file/d/' + encodeURIComponent(fid) + '/view';
+
+    const overlay = document.createElement('div');
+    overlay.id = 'mapPhotoLightboxOverlay';
+    overlay.style.cssText = 'position:fixed; inset:0; background:rgba(15,23,42,0.92); z-index:999999; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:16px; font-family:"Kanit",sans-serif;';
+    overlay.onclick = function(e) { if (e.target === overlay) overlay.remove(); };
+
+    overlay.innerHTML = `
+      <div style="width:100%; max-width:920px; display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px; color:#fff;">
+        <div style="font-size:14px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">📸 ${esc(caption || 'รูปถ่ายหน้างาน')}</div>
+        <div style="display:flex; gap:8px; flex-shrink:0;">
+          <a href="${driveUrl}" target="_blank" rel="noopener" style="background:#1a73e8; color:#fff; padding:6px 12px; border-radius:8px; font-size:12.5px; font-weight:600; text-decoration:none;">เปิดใน Drive</a>
+          <button type="button" onclick="document.getElementById('mapPhotoLightboxOverlay').remove()" style="background:#ef4444; color:#fff; border:none; padding:6px 12px; border-radius:8px; font-family:inherit; font-size:12.5px; font-weight:600; cursor:pointer;">✕ ปิด</button>
+        </div>
+      </div>
+      <img src="${fullUrl}" referrerpolicy="no-referrer" style="max-width:95vw; max-height:80vh; object-fit:contain; border-radius:10px; background:#000; box-shadow:0 10px 30px rgba(0,0,0,0.5);">
+    `;
+    document.body.appendChild(overlay);
+  }
+
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+      const ov = document.getElementById('mapPhotoLightboxOverlay');
+      if (ov) ov.remove();
+    }
+  });
+
   function decodeBase64UrlToUint8(b64url) {
     let b64 = b64url.replace(/-/g, '+').replace(/_/g, '/');
     while (b64.length % 4) b64 += '=';
@@ -232,7 +326,7 @@
 
     linesLayer  = L.layerGroup().addTo(map);
     placesLayer = L.layerGroup().addTo(map);
-    repGpsLayer = L.layerGroup(); // ยังไม่ addTo(map) เพราะค่าเริ่มต้นคือซ่อน GPS ผท.
+    repGpsLayer = L.layerGroup();
   }
 
   function toggleSidebar() {
@@ -255,7 +349,6 @@
       btn.innerHTML = '👁️ GPS ผท.: ซ่อนอยู่';
       legend.style.display = 'none';
     }
-    // รีเรนเดอร์รายการด้านข้างเพื่อแสดง/ซ่อนป้ายสถานะ GPS ในแถบรายการด้วย
     renderSidebarOnly();
   }
 
@@ -306,10 +399,13 @@
     let html = '';
     filtered.forEach((rt, rIdx) => {
       const color = ROUTE_COLORS[rIdx % ROUTE_COLORS.length];
+      const routePhotos = rt.stops.filter(s => s.photoId).length;
+      const photoHeadTag = routePhotos > 0 ? ` • 📷${routePhotos}` : '';
+
       html += `<div class="route-card">
-        <div class="route-head" style="background:${color};" onclick="focusRoute('${esc(rt.d)}_${esc(rt.z)}')">
+        <div class="route-head" style="background:${color};" onclick="focusRoute('${escJsArg(rt.d + '_' + rt.z)}')">
           <span>📅 ${esc(rt.d)} • ${esc(rt.z)}</span>
-          <span>${rt.stops.length} จุด (~${rt.k} กม.)</span>
+          <span>${rt.stops.length} จุด${photoHeadTag} (~${rt.k} กม.)</span>
         </div>`;
 
       rt.stops.forEach(s => {
@@ -322,13 +418,32 @@
           gpsPillHtml = `<div class="gps-pill ${cls}">📱 ${esc(s.aFlag || 'มีพิกัด ผท.')}${distLabel}</div>`;
         }
 
-        html += `<div class="stop-item" onclick="focusStop('${esc(key)}')">
+        let sidePhotoHtml = '';
+        if (s.photoId) {
+          const thumbUrl = 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(s.photoId) + '&sz=w240';
+          const driveUrl = 'https://drive.google.com/file/d/' + encodeURIComponent(s.photoId) + '/view';
+          const cap = `${rt.z} | ${rt.d} ${s.time} - ${s.name}`;
+          sidePhotoHtml = `
+            <div class="side-photo-row" onclick="event.stopPropagation();">
+              <img class="side-photo-thumb" src="${thumbUrl}" referrerpolicy="no-referrer"
+                   onclick="openMapPhotoLightbox_('${escJsArg(s.photoId)}', '${escJsArg(cap)}')"
+                   onerror="this.style.display='none'">
+              <div style="display:flex; flex-direction:column; gap:3px; align-items:flex-start;">
+                <button type="button" class="side-photo-btn" onclick="openMapPhotoLightbox_('${escJsArg(s.photoId)}', '${escJsArg(cap)}')">📸 ดูรูปหน้างาน</button>
+                <a class="side-photo-link" href="${driveUrl}" target="_blank" rel="noopener">เปิดใน Drive</a>
+              </div>
+            </div>
+          `;
+        }
+
+        html += `<div class="stop-item" onclick="focusStop('${escJsArg(key)}')">
           <div class="stop-num" style="background:${color};">${s.seq}</div>
           <div class="stop-body">
             <div class="stop-name">${esc(s.time)} ${esc(s.name)}</div>
             <div class="stop-meta">${s.code ? '[' + esc(s.code) + '] ' : ''}${esc(s.status || '-')}</div>
             ${s.drug ? `<div class="stop-meta" style="color:#1e40af;">💊 ${esc(s.drug)}</div>` : ''}
             ${gpsPillHtml}
+            ${sidePhotoHtml}
           </div>
         </div>`;
       });
@@ -359,6 +474,7 @@
     const filtered = getFilteredRoutes();
     const bounds = L.latLngBounds([]);
     let totalStops = 0;
+    let totalPhotos = 0;
     let totalKm = 0;
 
     filtered.forEach((rt, rIdx) => {
@@ -370,7 +486,9 @@
 
       rt.stops.forEach(s => {
         totalStops++;
+        if (s.photoId) totalPhotos++;
         const key = `${rt.d}_${rt.z}_${s.seq}`;
+        const photoCap = `${rt.z} | ${rt.d} ${s.time} - ${s.name}`;
 
         // 1. หมุดสถานที่อ้างอิง (รพ. / คลินิก / ร้านยา)
         if (s.lat !== null && s.lng !== null) {
@@ -379,9 +497,10 @@
           bounds.extend(pt);
           rBounds.extend(pt);
 
+          const camDot = s.photoId ? '<span class="pin-cam-dot">📷</span>' : '';
           const icon = L.divIcon({
             className: '',
-            html: `<div class="place-pin" style="background:${color};">${s.seq}</div>`,
+            html: `<div class="place-pin" style="background:${color};">${s.seq}${camDot}</div>`,
             iconSize: [26, 26],
             iconAnchor: [13, 13]
           });
@@ -395,6 +514,7 @@
               ${s.drug ? `<div><b>ยาที่นำเสนอ:</b> ${esc(s.drug)}</div>` : ''}
               ${s.comment ? `<div><b>คอมเมนต์:</b> ${esc(s.comment)}</div>` : ''}
               ${s.legKm > 0 ? `<div><b>ระยะจากจุดก่อน:</b> ~${s.legKm} กม.</div>` : ''}
+              ${buildMapPhotoHtml_(s.photoId, photoCap)}
               <a class="popup-link" href="https://www.google.com/maps?q=${s.lat},${s.lng}" target="_blank" rel="noopener">🧭 เปิดใน Google Maps</a>
             </div>
           `;
@@ -404,7 +524,7 @@
           markerRefMap[key] = m;
         }
 
-        // 2. หมุด GPS ตำแหน่งจริงของ ผท. + เส้นประเชื่อมจุดอ้างอิง (อยู่ใน repGpsLayer สำหรับ Show/Hide)
+        // 2. หมุด GPS ตำแหน่งจริงของ ผท. + เส้นประเชื่อมจุดอ้างอิง
         if (s.aLat !== null && s.aLng !== null) {
           const aPt = [s.aLat, s.aLng];
           const isOk = (s.aFlag || '').includes('ตรงจุด');
@@ -426,6 +546,7 @@
               ${s.aDist ? `<div><b>ห่างจากสถานที่:</b> ${esc(s.aDist)} กม.</div>` : ''}
               ${s.aLogged ? `<div><b>เวลากดส่งจริง:</b> ${esc(s.aLogged)}</div>` : ''}
               <div><b>พิกัดมือถือ:</b> ${s.aLat}, ${s.aLng}</div>
+              ${buildMapPhotoHtml_(s.photoId, photoCap)}
               <a class="popup-link" href="https://www.google.com/maps?q=${s.aLat},${s.aLng}" target="_blank" rel="noopener">📍 ดูพิกัด ผท. ใน Google Maps</a>
             </div>
           `;
@@ -434,7 +555,6 @@
             .bindPopup(repPopup)
             .addTo(repGpsLayer);
 
-          // วาดเส้นประเชื่อมสถานที่อ้างอิง <-> พิกัดมือถือ ผท.
           if (s.lat !== null && s.lng !== null) {
             const line = L.polyline([[s.lat, s.lng], aPt], {
               color: gpsColor,
@@ -462,6 +582,13 @@
     currentBounds = bounds;
     document.getElementById('statRoutes').textContent = `${filtered.length} เส้นทาง`;
     document.getElementById('statStops').textContent = `${totalStops} จุด`;
+    const photoStatEl = document.getElementById('statPhotos');
+    if (totalPhotos > 0) {
+      photoStatEl.textContent = `📸 ${totalPhotos} รูป`;
+      photoStatEl.style.display = 'inline';
+    } else {
+      photoStatEl.style.display = 'none';
+    }
     document.getElementById('statKm').textContent = `${(Math.round(totalKm * 10) / 10).toLocaleString()} กม.`;
 
     renderSidebarOnly();
@@ -511,7 +638,8 @@
             aLng: aLng,
             aDist: arr.length > 12 ? String(arr[12] || '') : '',
             aFlag: arr.length > 13 ? String(arr[13] || '') : '',
-            aLogged: arr.length > 14 ? String(arr[14] || '') : ''
+            aLogged: arr.length > 14 ? String(arr[14] || '') : '',
+            photoId: arr.length > 15 ? String(arr[15] || '').trim() : ''
           };
         });
         return { d: rt.d, z: rt.z, k: rt.k || 0, stops: stops };
@@ -527,7 +655,6 @@
         dSel.innerHTML += `<option value="${esc(d)}">วันที่ ${esc(d)}</option>`;
       });
 
-      // แสดงปุ่ม Show/Hide GPS ผท. เฉพาะเมื่อลิงก์นี้มีข้อมูลพิกัดมือถือ ผท. แนบมาด้วย
       if (hasAnyRepGps) {
         document.getElementById('btnToggleRepGps').style.display = 'inline-flex';
       }
