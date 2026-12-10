@@ -100,8 +100,26 @@
     }
     .stop-detail b { color: #0f172a; }
 
+    /* กล่องรูปย่อในการ์ดด้านข้าง */
+    .stop-photo-row {
+      margin-top: 7px; display: flex; align-items: center; gap: 10px;
+      background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 6px 8px;
+    }
+    .stop-photo-thumb {
+      width: 68px; height: 52px; object-fit: cover; border-radius: 6px;
+      border: 1px solid #94a3b8; cursor: zoom-in; flex-shrink: 0; display: block;
+    }
+    .stop-photo-btn {
+      border: none; background: #1a73e8; color: #fff; border-radius: 12px;
+      padding: 3px 10px; font-family: inherit; font-size: 11px; font-weight: 600; cursor: pointer;
+    }
+    .stop-photo-link {
+      color: #1a73e8; font-size: 11px; font-weight: 600; text-decoration: none;
+    }
+
     /* หมุดเลขบนแผนที่ */
     .custom-pin {
+      position: relative;
       width: 30px; height: 30px; border-radius: 50%;
       color: #fff; font-family: 'Kanit', sans-serif;
       font-weight: 700; font-size: 13px;
@@ -109,12 +127,19 @@
       border: 2.5px solid #fff;
       box-shadow: 0 3px 8px rgba(0,0,0,0.35);
     }
+    .pin-cam-dot {
+      position: absolute; top: -6px; right: -6px;
+      width: 16px; height: 16px; border-radius: 50%;
+      background: #f59e0b; color: #fff; border: 1.5px solid #fff;
+      font-size: 9px; display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+    }
     .pin-start { background: #10b981; }
     .pin-mid { background: #1a73e8; }
     .pin-end { background: #ef4444; }
     .pin-active { transform: scale(1.28); border-color: #fbbc04; z-index: 999 !important; }
 
-    /* หน้าจอต้อนรับตอนเปิดลิงก์เปล่า (เอาไว้ทดสอบหลังอัปโหลด) */
+    /* หน้าจอต้อนรับตอนเปิดลิงก์เปล่า */
     .empty-screen {
       flex: 1; display: flex; flex-direction: column; align-items: center;
       justify-content: center; text-align: center; padding: 24px;
@@ -187,6 +212,74 @@
         .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
     }
 
+    function escJsArg(s) {
+      return String(s || '')
+        .replace(/\\/g, '\\\\')
+        .replace(/'/g, "\\'")
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/\r?\n/g, ' ');
+    }
+
+    // 📸 ตัวช่วยแสดงภาพย่อใน Popup และเปิดดูเต็มจอ (Lightbox)
+    function buildMapPhotoHtml_(photoId, caption) {
+      if (!photoId) return '';
+      const fid = String(photoId).trim();
+      const thumbUrl = 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(fid) + '&sz=w400';
+      const driveUrl = 'https://drive.google.com/file/d/' + encodeURIComponent(fid) + '/view';
+      const safeId = escJsArg(fid);
+      const safeCap = escJsArg(caption || 'รูปถ่ายหน้างาน');
+      return `
+        <div style="margin:7px 0 3px 0;">
+          <img src="${thumbUrl}" referrerpolicy="no-referrer"
+               onclick="openMapPhotoLightbox_('${safeId}', '${safeCap}')"
+               onerror="this.style.display='none'"
+               style="width:200px; max-height:140px; object-fit:cover; border-radius:6px; border:1px solid #cbd5e1; cursor:zoom-in; display:block; margin-bottom:4px;"
+               title="คลิกเพื่อขยายดูรูปเต็มจอ">
+          <div style="display:flex; gap:8px; align-items:center;">
+            <button type="button" onclick="openMapPhotoLightbox_('${safeId}', '${safeCap}')" style="border:none; background:#1a73e8; color:#fff; border-radius:6px; padding:2px 8px; font-family:'Kanit',sans-serif; font-size:11px; font-weight:600; cursor:pointer;">🔍 ขยายเต็มจอ</button>
+            <a href="${driveUrl}" target="_blank" rel="noopener" style="color:#1a73e8; font-weight:600; font-size:11.5px; text-decoration:none;">📸 เปิดใน Drive</a>
+          </div>
+        </div>
+      `;
+    }
+
+    function openMapPhotoLightbox_(photoId, caption) {
+      if (!photoId) return;
+      const existing = document.getElementById('mapPhotoLightboxOverlay');
+      if (existing) existing.remove();
+
+      const fid = String(photoId).trim();
+      const fullUrl = 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(fid) + '&sz=w1600';
+      const driveUrl = 'https://drive.google.com/file/d/' + encodeURIComponent(fid) + '/view';
+
+      const overlay = document.createElement('div');
+      overlay.id = 'mapPhotoLightboxOverlay';
+      overlay.style.cssText = 'position:fixed; inset:0; background:rgba(15,23,42,0.92); z-index:999999; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:16px; font-family:"Kanit",sans-serif;';
+      overlay.onclick = function(e) { if (e.target === overlay) overlay.remove(); };
+
+      overlay.innerHTML = `
+        <div style="width:100%; max-width:920px; display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px; color:#fff;">
+          <div style="font-size:14px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">📸 ${escHtml(caption || 'รูปถ่ายหน้างาน')}</div>
+          <div style="display:flex; gap:8px; flex-shrink:0;">
+            <a href="${driveUrl}" target="_blank" rel="noopener" style="background:#1a73e8; color:#fff; padding:6px 12px; border-radius:8px; font-size:12.5px; font-weight:600; text-decoration:none;">เปิดใน Drive</a>
+            <button type="button" onclick="document.getElementById('mapPhotoLightboxOverlay').remove()" style="background:#ef4444; color:#fff; border:none; padding:6px 12px; border-radius:8px; font-family:inherit; font-size:12.5px; font-weight:600; cursor:pointer;">✕ ปิด</button>
+          </div>
+        </div>
+        <img src="${fullUrl}" referrerpolicy="no-referrer" style="max-width:95vw; max-height:80vh; object-fit:contain; border-radius:10px; background:#000; box-shadow:0 10px 30px rgba(0,0,0,0.5);">
+      `;
+      document.body.appendChild(overlay);
+    }
+
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape') {
+        const ov = document.getElementById('mapPhotoLightboxOverlay');
+        if (ov) ov.remove();
+      }
+    });
+
     function base64UrlToUint8Array(b64url) {
       let b64 = b64url.replace(/-/g, '+').replace(/_/g, '/');
       while (b64.length % 4) b64 += '=';
@@ -236,6 +329,7 @@
       const stops = data.s;
       const startTime = stops[0].tm || '-';
       const endTime = stops[stops.length - 1].tm || '-';
+      const totalPhotos = stops.filter(x => x.ph).length;
 
       document.title = `เส้นทาง ${data.z} (${formatThaiDate(data.d)})`;
       document.getElementById('hdrZone').textContent = `เขต ${data.z || '-'}`;
@@ -244,9 +338,9 @@
         <span class="stat-pill">📍 ${stops.length} จุด</span>
         <span class="stat-pill">🕒 ${escHtml(startTime)} - ${escHtml(endTime)} (${escHtml(data.t || '-')})</span>
         <span class="stat-pill">🚗 ถนน ~${Number(data.k || 0).toFixed(1)} กม.</span>
+        ${totalPhotos > 0 ? `<span class="stat-pill" style="background:rgba(245,158,11,0.35);">📸 ${totalPhotos} รูป</span>` : ''}
       `;
 
-      // สร้างลิงก์เปิดต่อใน Google Maps จริง (สูงสุด 10 จุดแรกที่มีพิกัด)
       const validCoordStops = stops.filter(x => x.la && x.ln);
       const gmapBtn = document.getElementById('btnGmap');
       if (validCoordStops.length >= 2) {
@@ -260,7 +354,6 @@
         gmapBtn.style.display = 'none';
       }
 
-      // สร้างแผนที่ Leaflet
       if (mapInstance) mapInstance.remove();
       mapInstance = L.map('map', { zoomControl: true }).setView([13.7563, 100.5018], 6);
       L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -280,6 +373,9 @@
         const dotCls = isFirst ? 'seq-start' : (isLast ? 'seq-end' : 'seq-mid');
         const pinCls = isFirst ? 'pin-start' : (isLast ? 'pin-end' : 'pin-mid');
         const hasCoord = !!(st.la && st.ln);
+        const photoId = st.ph ? String(st.ph).trim() : '';
+        const photoCap = `${data.z || ''} | ${st.tm || ''} น. - ${st.n || ''}`;
+
         const codeTag = st.c
           ? `<span class="tag ${st.c === 'NEW' ? 'tag-new' : 'tag-code'}">${escHtml(st.c)}</span>`
           : '';
@@ -288,7 +384,26 @@
           : '';
         const gapTxt = st.gp ? `<span>(${escHtml(st.gp)})</span>` : '';
 
-        // สร้างการ์ดในแถบด้านข้าง
+        let cardPhotoHtml = '';
+        if (photoId) {
+          const thumbUrl = 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(photoId) + '&sz=w280';
+          const driveUrl = 'https://drive.google.com/file/d/' + encodeURIComponent(photoId) + '/view';
+          cardPhotoHtml = `
+            <div class="stop-photo-row" onclick="event.stopPropagation();">
+              <img class="stop-photo-thumb" src="${thumbUrl}" referrerpolicy="no-referrer"
+                   onclick="openMapPhotoLightbox_('${escJsArg(photoId)}', '${escJsArg(photoCap)}')"
+                   onerror="this.style.display='none'" title="คลิกเพื่อขยายดูรูปเต็มจอ">
+              <div style="display:flex; flex-direction:column; gap:4px; align-items:flex-start;">
+                <span style="font-size:11.5px; font-weight:600; color:#1e293b;">📸 มีรูปถ่ายหน้างาน</span>
+                <div style="display:flex; gap:8px; align-items:center;">
+                  <button type="button" class="stop-photo-btn" onclick="openMapPhotoLightbox_('${escJsArg(photoId)}', '${escJsArg(photoCap)}')">🔍 ดูรูปเต็ม</button>
+                  <a class="stop-photo-link" href="${driveUrl}" target="_blank" rel="noopener">เปิด Drive</a>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
         const card = document.createElement('div');
         card.className = 'stop-card';
         card.id = `card-${idx}`;
@@ -311,15 +426,16 @@
             ${st.st ? `<div><b>สถานะ:</b> ${escHtml(st.st)}</div>` : ''}
             ${st.dr ? `<div><b>ยาที่นำเสนอ:</b> ${escHtml(st.dr)}</div>` : ''}
             ${st.cm ? `<div><b>คอมเมนต์:</b> ${escHtml(st.cm)}</div>` : ''}
+            ${cardPhotoHtml}
           </div>
         `;
         listEl.appendChild(card);
 
-        // ปักหมุดบนแผนที่
         if (hasCoord) {
+          const camDot = photoId ? '<span class="pin-cam-dot">📷</span>' : '';
           const icon = L.divIcon({
             className: '',
-            html: `<div class="custom-pin ${pinCls}" id="pin-${idx}">${seqNum}</div>`,
+            html: `<div class="custom-pin ${pinCls}" id="pin-${idx}">${seqNum}${camDot}</div>`,
             iconSize: [30, 30],
             iconAnchor: [15, 15],
             popupAnchor: [0, -16]
@@ -337,6 +453,7 @@
               ${st.st ? `<div style="font-size:12px;"><b>สถานะ:</b> ${escHtml(st.st)}</div>` : ''}
               ${st.dr ? `<div style="font-size:12px;"><b>ยาที่นำเสนอ:</b> ${escHtml(st.dr)}</div>` : ''}
               ${st.cm ? `<div style="font-size:12px; color:#b45309;"><b>หมายเหตุ:</b> ${escHtml(st.cm)}</div>` : ''}
+              ${buildMapPhotoHtml_(photoId, photoCap)}
               ${(!isFirst && st.km > 0) ? `<div style="font-size:11.5px; color:#15803d; margin-top:4px;">🚗 ห่างจุดก่อนหน้า ~${Number(st.km).toFixed(1)} กม.</div>` : ''}
             </div>
           `;
@@ -348,7 +465,6 @@
         }
       });
 
-      // จัดมุมกล้องให้เห็นครบทุกจุด + ลากเส้นถนนจริงผ่าน OSRM
       if (bounds.length === 1) {
         mapInstance.setView(bounds[0], 14);
         document.getElementById('routeSourceTag').textContent = '1 จุดเข้าพบ';
@@ -364,7 +480,6 @@
 
     function drawRoadRoute(validStops, fallbackBounds) {
       const tag = document.getElementById('routeSourceTag');
-      // วาดเส้นประชั่วคราวก่อนเพื่อให้เห็นทิศทางทันที
       let tempLine = L.polyline(fallbackBounds, {
         color: '#94a3b8', weight: 3, dashArray: '6, 8', opacity: 0.75
       }).addTo(mapInstance);
@@ -447,7 +562,6 @@
       }
     }
 
-    // ข้อมูลตัวอย่างสำหรับกดทดสอบหน้าเว็บทันทีหลังอัปโหลด
     function loadDemoRoute() {
       renderRoute({
         z: 'PE3', d: '2026-12-03', t: '5 ชม. 30 นาที', k: 42.6,
@@ -459,7 +573,6 @@
       });
     }
 
-    // โหลดอัตโนมัติเมื่อเปิดลิงก์หรือเปลี่ยน hash
     function initPage() {
       const parsed = parseRouteFromHash();
       if (parsed) renderRoute(parsed);
@@ -468,5 +581,4 @@
     initPage();
   </script>
 </body>
-</html>
 </html>
