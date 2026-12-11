@@ -281,7 +281,7 @@
       border: 1px solid rgba(148, 163, 184, 0.35);
       border-radius: 14px; padding: 9px 12px;
       box-shadow: 0 8px 26px rgba(0,0,0,0.35);
-      max-width: 1120px; margin: 0 auto;
+      max-width: 1140px; margin: 0 auto;
     }
     .cont-dock-top {
       display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
@@ -456,11 +456,11 @@
       <span style="color:#f87171;">📱 แดง = นอกจุด</span>
     </div>
 
-    <!-- แผงควบคุมรูทต่อเนื่องทั้งเดือน -->
+    <!-- แผงควบคุมรูทต่อเนื่องทั้งเดือน / รายวัน -->
     <div class="cont-dock" id="contDock">
       <div class="cont-dock-top">
         <div class="cont-title">
-          <span>🧭 เส้นทางต่อเนื่องทั้งเดือน</span>
+          <span id="contTitleLabel">🧭 เส้นทางต่อเนื่องทั้งเดือน</span>
           <span class="cont-stat-chip" id="contStatDays">0 วัน</span>
           <span class="cont-stat-chip" id="contStatStops">0 จุด</span>
           <span class="cont-stat-chip" id="contStatDist">~0 กม.</span>
@@ -468,8 +468,8 @@
           <span class="cont-road-chip" id="contRoadStatus">🛣️ กำลังจับเส้นถนน...</span>
         </div>
         <div class="cont-controls">
-          <button class="btn-dock btn-dock-play" id="btnContPlay" onclick="toggleContPlayback()">▶️ เล่นเส้นทาง</button>
-          <button class="btn-dock" id="btnContNext" onclick="skipToNextContStep()" title="ข้ามไปยังจุดถัดไปทันที (ใช้เวลาตั้งหน่วงไว้นานแต่อ่านจบก่อน)">⏭️ ถัดไป</button>
+          <button class="btn-dock btn-dock-play" id="btnContPlay" onclick="toggleContPlayback()">▶️ เล่นทั้งเดือน</button>
+          <button class="btn-dock" id="btnContNext" onclick="skipToNextContStep()" title="ข้ามไปยังจุดถัดไปทันที">⏭️ ถัดไป</button>
           <label class="dwell-input-box" title="กำหนดเวลาที่ให้กรอบรายละเอียดจุดเข้าพบค้างโชว์ก่อนรถออกวิ่งต่อ (วินาที)">
             <span>⏱️ ค้าง</span>
             <input type="number" id="contDwellSecInput" class="dwell-input" min="0.5" max="120" step="0.5" value="3" onchange="onDwellSecChange(this.value)" oninput="onDwellSecChange(this.value)">
@@ -478,14 +478,14 @@
           <button class="btn-dock" id="btnContSpeed" onclick="cycleContSpeed()" title="ปรับความเร็วการวิ่งของรถ">⚡ 1x</button>
           <button class="btn-dock" id="btnVehicleIcon" onclick="toggleVehicleIconStyle()" title="สลับไอคอนรถ / คนเดิน">🚗 รถ</button>
           <button class="btn-dock btn-dock-active" id="btnCameraFollow" onclick="toggleCameraFollow()" title="ล็อกตำแหน่งรถให้อยู่กลางหน้าจอแบบ Google Maps">🎯 ล็อกกล้อง: เปิด</button>
-          <button class="btn-dock" id="btnContReset" onclick="resetContHighlight()" title="แสดงทุกวันทั้งหมด">🔄 ดูครบทุกวัน</button>
+          <button class="btn-dock" id="btnContReset" onclick="resetContHighlight()" title="กลับไปแสดงและเล่นครบทุกวัน">🔄 ดูครบทุกวัน</button>
         </div>
       </div>
 
       <div class="cont-slider-row">
         <span style="font-size:11px; color:#94a3b8; white-space:nowrap;" id="contStepCounter">0 / 0</span>
         <input type="range" id="contSlider" class="cont-slider" min="0" max="0" value="0" oninput="onContSliderInput(this.value)">
-        <span class="cont-current-info" id="contCurrentInfo">กด ▶️ เล่นเส้นทาง เพื่อดูรถวิ่งตามถนนจริงทีละจุด</span>
+        <span class="cont-current-info" id="contCurrentInfo">กด ▶️ เล่นทั้งเดือน หรือคลิกเลือกวันด้านล่างเพื่อเล่นรายวัน</span>
       </div>
 
       <div class="cont-days-strip" id="contDaysStrip"></div>
@@ -522,7 +522,7 @@
   let hasAnyRepGps = false;
   let showRepGps = false;
   let continuousMode = false;
-  let focusedContDay = null;
+  let focusedContDay = null; // null = เล่นทั้งเดือน | 'YYYY-MM-DD' = เล่นเฉพาะวันนั้น
 
   let markerRefMap = {};
   let routeBoundsMap = {};
@@ -542,7 +542,7 @@
     if (savedGeo) areaCache = JSON.parse(savedGeo) || {};
   } catch (e) { areaCache = {}; }
 
-  // เวลาหน่วงโชว์ Popup (วินาที) ที่ผู้ใช้กรอกเองได้ — ค่าเริ่มต้น 3 วินาที
+  // เวลาหน่วงโชว์ Popup (วินาที) — ค่าเริ่มต้น 3 วินาที
   let popupDwellSec = 3;
   try {
     const savedDwell = parseFloat(localStorage.getItem(DWELL_STORAGE_KEY));
@@ -552,10 +552,11 @@
   } catch (e) {}
 
   // ตัวแปรระบบแอนิเมชันรถวิ่งแบบ Google Maps Navigation
-  let contTimelineSteps = [];
+  let contTimelineSteps = [];     // จุดทั้งหมดในเดือน
+  let contActivePlaySteps = [];   // จุดที่จะใช้เล่นจริง (ทั้งเดือน หรือ เฉพาะวันที่คลิกเลือก)
   let isContPlaying = false;
   let playSessionId = 0;
-  let contPlayIdx = -1;
+  let contPlayIdx = -1;           // index ภายใน contActivePlaySteps
   let contRafId = null;
   let contPauseTimer = null;
   let contPauseCountdownTimer = null;
@@ -661,7 +662,13 @@
     return `${m} นาที`;
   }
 
-  // รับค่าเวลาหน่วงจาก Text Box ที่ผู้ใช้กรอกเอง (วินาที)
+  function getPlayButtonIdleLabel() {
+    if (focusedContDay) {
+      return `▶️ เล่นวัน ${formatShortThaiDate(focusedContDay)}`;
+    }
+    return '▶️ เล่นทั้งเดือน';
+  }
+
   function getDwellMs() {
     const inp = document.getElementById('contDwellSecInput');
     let sec = inp ? parseFloat(inp.value) : popupDwellSec;
@@ -818,7 +825,6 @@
     return `<div class="popup-area-box" data-area-key="${key}">${txt}</div>`;
   }
 
-  // สร้างกล่องแสดงระยะทาง + เวลาขับรถประมาณ + ช่วงเวลาห่างจากจุดก่อนหน้าใน Popup
   function buildPopupTravelHtml(legCacheKey, fallbackKm, isCrossDay, gapMinInDay) {
     if (!legCacheKey && !(fallbackKm > 0) && !(gapMinInDay > 0)) return '';
 
@@ -956,6 +962,25 @@
     }
 
     if (!continuousMode) return;
+
+    if (focusedContDay) {
+      // โหมดรายวัน: คำนวณเฉพาะระยะทางและเวลาขับรถของวันที่เลือก
+      let dayKm = 0, dayMin = 0;
+      legTasks.forEach(t => {
+        if (!t.isBridge && t.date === focusedContDay) {
+          const km = (t.resolvedRoadKm !== undefined) ? t.resolvedRoadKm : t.estKm;
+          const mins = (t.resolvedDriveMin !== undefined) ? t.resolvedDriveMin : estimateDriveMinFromKm(km);
+          dayKm += km;
+          dayMin += mins;
+        }
+      });
+      const rKm = Math.round(dayKm * 10) / 10;
+      document.getElementById('contStatDist').textContent = `ระยะในวัน ${rKm.toLocaleString()} กม.`;
+      document.getElementById('contStatTime').textContent = `⏱️ ขับรถวันนั้น ~${formatDurationText(dayMin)}`;
+      return;
+    }
+
+    // โหมดทั้งเดือน: คำนวณรวมในวัน + ข้ามวัน
     let inDayKm = 0, bridgeKm = 0;
     let inDayMin = 0, bridgeMin = 0;
 
@@ -1325,7 +1350,6 @@
     });
   }
 
-  // หยุดค้างให้ดู Popup ตามวินาทีที่ผู้ใช้กรอกในช่อง (พร้อมนับถอยหลังและกด ⏭️ ถัดไป ข้ามได้ทันที)
   function waitDwellPause(ms, mySessionId, step) {
     return new Promise(resolve => {
       contPauseResolver = resolve;
@@ -1356,7 +1380,7 @@
   }
 
   function skipToNextContStep() {
-    if (!contTimelineSteps || contTimelineSteps.length === 0) return;
+    if (!contActivePlaySteps || contActivePlaySteps.length === 0) return;
     if (isContPlaying && contPauseResolver) {
       if (contPauseTimer) { clearTimeout(contPauseTimer); contPauseTimer = null; }
       if (contPauseCountdownTimer) { clearInterval(contPauseCountdownTimer); contPauseCountdownTimer = null; }
@@ -1366,27 +1390,29 @@
       return;
     }
     if (!isContPlaying) {
-      const nextIdx = (contPlayIdx < 0) ? 0 : Math.min(contTimelineSteps.length - 1, contPlayIdx + 1);
+      const nextIdx = (contPlayIdx < 0) ? 0 : Math.min(contActivePlaySteps.length - 1, contPlayIdx + 1);
       arriveAtContStep(nextIdx, false);
     }
   }
 
   async function runContinuousPlayLoop(startIdx, mySessionId) {
+    const steps = contActivePlaySteps;
+    if (!steps || steps.length === 0) return;
     let idx = startIdx;
 
     arriveAtContStep(idx, true);
-    if (!(await waitDwellPause(getDwellMs(), mySessionId, contTimelineSteps[idx]))) return;
+    if (!(await waitDwellPause(getDwellMs(), mySessionId, steps[idx]))) return;
 
-    while (idx + 1 < contTimelineSteps.length) {
+    while (idx + 1 < steps.length) {
       if (!isContPlaying || mySessionId !== playSessionId) return;
 
-      const fromStep = contTimelineSteps[idx];
-      const toStep = contTimelineSteps[idx + 1];
+      const fromStep = steps[idx];
+      const toStep = steps[idx + 1];
 
       if (fromStep.zone !== toStep.zone) {
         idx++;
         arriveAtContStep(idx, true);
-        if (!(await waitDwellPause(getDwellMs(), mySessionId, contTimelineSteps[idx]))) return;
+        if (!(await waitDwellPause(getDwellMs(), mySessionId, steps[idx]))) return;
         continue;
       }
 
@@ -1399,24 +1425,27 @@
       idx++;
       arriveAtContStep(idx, true);
 
-      // ใช้เวลาหน่วงจากช่อง Text Box ตรงๆ (ไม่หารด้วยความเร็วรถ)
-      if (!(await waitDwellPause(getDwellMs(), mySessionId, contTimelineSteps[idx]))) return;
+      if (!(await waitDwellPause(getDwellMs(), mySessionId, steps[idx]))) return;
     }
 
     if (mySessionId === playSessionId) {
       stopContPlayback(false);
-      showMiniToast('🏁 เล่นเส้นทางครบทุกจุดแล้วครับ');
+      const doneMsg = focusedContDay
+        ? `🏁 เล่นเส้นทางวันที่ ${formatShortThaiDate(focusedContDay)} ครบทั้ง ${steps.length} จุดแล้วครับ`
+        : `🏁 เล่นเส้นทางครบทั้ง ${steps.length} จุดแล้วครับ`;
+      showMiniToast(doneMsg);
     }
   }
 
   function arriveAtContStep(idx, lockCenter) {
-    if (!contTimelineSteps || contTimelineSteps.length === 0) return;
-    const clamped = Math.max(0, Math.min(idx, contTimelineSteps.length - 1));
+    const steps = contActivePlaySteps;
+    if (!steps || steps.length === 0) return;
+    const clamped = Math.max(0, Math.min(idx, steps.length - 1));
     contPlayIdx = clamped;
-    const st = contTimelineSteps[clamped];
+    const st = steps[clamped];
 
     document.getElementById('contSlider').value = clamped;
-    document.getElementById('contStepCounter').textContent = `${clamped + 1} / ${contTimelineSteps.length}`;
+    document.getElementById('contStepCounter').textContent = `${clamped + 1} / ${steps.length}`;
 
     ensureVehicleMarker(st.latlng, 0);
     clearActiveContPin();
@@ -1447,7 +1476,7 @@
     }
 
     resolveAndFillArea(st.lat, st.lng, areaObj => {
-      if (contPlayIdx === clamped) {
+      if (contPlayIdx === clamped && contActivePlaySteps[clamped] === st) {
         document.getElementById('contCurrentInfo').textContent = `ว.${st.dayNo} (${st.date} ${st.time}) • ${areaObj.full} • ${st.name}`;
         document.getElementById('liveAreaText').textContent = `${areaObj.full} — ${st.name}`;
       }
@@ -1470,14 +1499,10 @@
       stopContPlayback(false);
       return;
     }
-    if (!contTimelineSteps || contTimelineSteps.length === 0) return;
+    if (!contActivePlaySteps || contActivePlaySteps.length === 0) return;
 
-    if (focusedContDay) {
-      focusedContDay = null;
-      renderMap(false);
-    }
-
-    const startFrom = (contPlayIdx < 0 || contPlayIdx >= contTimelineSteps.length - 1) ? 0 : contPlayIdx;
+    // คง focusedContDay ไว้เหมือนเดิม: ถ้าเลือกวันไว้ จะเล่นเฉพาะวันนั้น!
+    const startFrom = (contPlayIdx < 0 || contPlayIdx >= contActivePlaySteps.length - 1) ? 0 : contPlayIdx;
     if (startFrom === 0) {
       clearAnimVisuals();
     }
@@ -1517,7 +1542,7 @@
     const btn = document.getElementById('btnContPlay');
     if (btn) {
       btn.classList.remove('playing');
-      btn.textContent = '▶️ เล่นเส้นทาง';
+      btn.textContent = getPlayButtonIdleLabel();
     }
     document.getElementById('btnRecenterVehicle').style.display = 'none';
     if (clearVisuals) {
@@ -1757,6 +1782,14 @@
   }
 
   function fitVisibleBounds() {
+    if (focusedContDay && continuousMode && contActivePlaySteps.length > 0) {
+      const dayBounds = L.latLngBounds([]);
+      contActivePlaySteps.forEach(st => dayBounds.extend(st.latlng));
+      if (dayBounds.isValid()) {
+        map.fitBounds(dayBounds, { paddingTopLeft: [45, 55], paddingBottomRight: [45, 142], maxZoom: 15 });
+        return;
+      }
+    }
     if (currentBounds && currentBounds.isValid()) {
       const padBottom = continuousMode ? 136 : 36;
       map.fitBounds(currentBounds, { paddingTopLeft: [36, 48], paddingBottomRight: [36, padBottom], maxZoom: 15 });
@@ -1924,7 +1957,7 @@
   }
 
   // =========================================================================
-  // 🧭 โหมดรูทต่อเนื่องทั้งเดือน (จับเส้นถนนจริง OSRM + สีไล่ตามวัน + แสดง ต./อ./จ. + เวลาขับรถ)
+  // 🧭 โหมดรูทต่อเนื่องทั้งเดือน + เล่นเฉพาะรายวันที่คลิกเลือกได้
   // =========================================================================
   function renderContinuousMap(filtered, myGenId) {
     const bounds = L.latLngBounds([]);
@@ -1932,6 +1965,10 @@
     const legTasks = [];
 
     const uniqueDays = Array.from(new Set(filtered.map(r => r.d))).sort();
+    if (focusedContDay && !uniqueDays.includes(focusedContDay)) {
+      focusedContDay = null;
+    }
+
     const dayColorMap = {};
     const dayIndexMap = {};
     const dayStopCountMap = {};
@@ -2032,7 +2069,7 @@
             const extraCls = isMonthStart ? 'cont-pin-start' : (isMonthEnd ? 'cont-pin-end' : '');
             const prefixMark = isMonthStart ? '🚩' : (isMonthEnd ? '🏁' : '');
             const camDot = s.photoId ? '<span class="pin-cam-dot">📷</span>' : '';
-            const pinOpacity = isDimmed ? 0.25 : 1;
+            const pinOpacity = isDimmed ? 0.22 : 1;
             const stepIndex = contTimelineSteps.length;
 
             const icon = L.divIcon({
@@ -2107,7 +2144,8 @@
           const rawDist = haversineKm(prevDayLastPt[0], prevDayLastPt[1], firstPtOfThisDay[0], firstPtOfThisDay[1]);
           const estBridgeKm = rawDist < 0.3 ? 0 : Math.round(rawDist * 1.3 * 10) / 10;
           const gapLabel = gapDays > 0 ? ` (เว้น ${gapDays} วัน)` : '';
-          const bridgeOpacity = (focusedContDay && focusedContDay !== rt.d && focusedContDay !== prevDayDate) ? 0.14 : 0.78;
+          const bridgeOpacity = focusedContDay ? 0.14 : 0.78;
+          const showBridgeArrow = !focusedContDay;
 
           const buildBridgeTooltip = (km, mins, isRoad) => {
             const roadTag = isRoad ? '🛣️ ถนนจริง' : '~ประมาณ';
@@ -2124,16 +2162,17 @@
           }).addTo(linesLayer);
           line.bindTooltip(buildBridgeTooltip(estBridgeKm, 0, false), { sticky: true, className: 'dist-tooltip' });
 
-          const arrowM = !isDimmed ? addArrowOnCoords([prevDayLastPt, firstPtOfThisDay], dayColor, contArrowLayer, true) : null;
+          const arrowM = showBridgeArrow ? addArrowOnCoords([prevDayLastPt, firstPtOfThisDay], dayColor, contArrowLayer, true) : null;
 
           legTasks.push({
+            date: rt.d,
             pt1: prevDayLastPt,
             pt2: firstPtOfThisDay,
             cacheKey: makeLegCacheKey(prevDayLastPt, firstPtOfThisDay),
             color: dayColor,
             isBridge: true,
-            isDimmed: isDimmed,
-            showArrow: !isDimmed,
+            isDimmed: !!focusedContDay,
+            showArrow: showBridgeArrow,
             estKm: estBridgeKm,
             lineLayer: line,
             arrowMarker: arrowM,
@@ -2159,14 +2198,15 @@
 
           const segLine = L.polyline([pA, pB], {
             color: dayColor,
-            weight: isDimmed ? 2.5 : 4.2,
-            opacity: isDimmed ? 0.18 : 0.85
+            weight: isDimmed ? 2.5 : 4.5,
+            opacity: isDimmed ? 0.16 : 0.9
           }).addTo(linesLayer);
           segLine.bindTooltip(buildDayTooltip(estLegKm, 0, false), { sticky: true, className: 'dist-tooltip' });
 
           const arrowM = !isDimmed ? addArrowOnCoords([pA, pB], dayColor, contArrowLayer, false) : null;
 
           legTasks.push({
+            date: rt.d,
             pt1: pA,
             pt2: pB,
             cacheKey: makeLegCacheKey(pA, pB),
@@ -2189,17 +2229,39 @@
       });
     });
 
-    document.getElementById('contStatDays').textContent = `${uniqueDays.length} วันวิ่งงาน`;
-    document.getElementById('contStatStops').textContent = `${totalStops} จุด`;
+    // ชุดจุดที่จะใช้เล่นจริง (เฉพาะวันที่เลือก หรือ ทั้งเดือน)
+    contActivePlaySteps = focusedContDay
+      ? contTimelineSteps.filter(st => st.date === focusedContDay)
+      : contTimelineSteps.slice();
+
+    // อัปเดตหัวข้อ, ชิปสถิติ, ปุ่มเล่น และสไลเดอร์ ให้ตรงกับโหมดรายวัน / ทั้งเดือน
+    const titleEl = document.getElementById('contTitleLabel');
+    if (focusedContDay) {
+      const fNo = dayIndexMap[focusedContDay] || 1;
+      titleEl.textContent = `📅 เล่นรายวัน: ว.${fNo} (${formatShortThaiDate(focusedContDay)})`;
+      document.getElementById('contStatDays').textContent = `เฉพาะวันที่ ${focusedContDay}`;
+      document.getElementById('contStatStops').textContent = `${contActivePlaySteps.length} จุด`;
+    } else {
+      titleEl.textContent = '🧭 เส้นทางต่อเนื่องทั้งเดือน';
+      document.getElementById('contStatDays').textContent = `${uniqueDays.length} วันวิ่งงาน`;
+      document.getElementById('contStatStops').textContent = `${totalStops} จุด`;
+    }
+
+    const playBtn = document.getElementById('btnContPlay');
+    if (playBtn && !isContPlaying) {
+      playBtn.textContent = getPlayButtonIdleLabel();
+    }
 
     const slider = document.getElementById('contSlider');
     slider.min = 0;
-    slider.max = Math.max(0, contTimelineSteps.length - 1);
+    slider.max = Math.max(0, contActivePlaySteps.length - 1);
     slider.value = 0;
     contPlayIdx = -1;
-    document.getElementById('contStepCounter').textContent = contTimelineSteps.length > 0 ? `0 / ${contTimelineSteps.length}` : '0 / 0';
-    document.getElementById('contCurrentInfo').textContent = contTimelineSteps.length > 0
-      ? `🚩 เริ่ม ${contTimelineSteps[0].date} (${contTimelineSteps[0].name}) — กด ▶️ เล่นเส้นทางได้เลย`
+    document.getElementById('contStepCounter').textContent = contActivePlaySteps.length > 0 ? `0 / ${contActivePlaySteps.length}` : '0 / 0';
+    document.getElementById('contCurrentInfo').textContent = contActivePlaySteps.length > 0
+      ? (focusedContDay
+          ? `📅 เริ่มวัน ${formatShortThaiDate(focusedContDay)} จุดที่ 1 (${contActivePlaySteps[0].name}) — กด ${getPlayButtonIdleLabel()}`
+          : `🚩 เริ่ม ${contActivePlaySteps[0].date} (${contActivePlaySteps[0].name}) — กด ▶️ เล่นทั้งเดือนได้เลย`)
       : 'ไม่มีจุดที่มีพิกัด';
 
     const stripEl = document.getElementById('contDaysStrip');
@@ -2207,7 +2269,7 @@
     uniqueDays.forEach((d, idx) => {
       const col = dayColorMap[d];
       const activeCls = focusedContDay === d ? 'active' : '';
-      stripHtml += `<button type="button" class="day-chip ${activeCls}" onclick="focusContDay('${escJsArg(d)}')" title="คลิกเพื่อโฟกัสเฉพาะวันที่ ${esc(d)}">
+      stripHtml += `<button type="button" class="day-chip ${activeCls}" onclick="focusContDay('${escJsArg(d)}')" title="คลิกเพื่อเลือกดูและเล่นเฉพาะวันที่ ${esc(d)}">
         <span class="day-dot" style="background:${col};"></span>
         <span>ว.${idx + 1} (${formatShortThaiDate(d)}) • ${dayStopCountMap[d]}</span>
       </button>`;
@@ -2229,12 +2291,11 @@
 
     if (focusedContDay) {
       const dayBounds = L.latLngBounds([]);
-      contTimelineSteps.forEach(st => {
-        if (st.date === focusedContDay) dayBounds.extend(st.latlng);
-      });
+      contActivePlaySteps.forEach(st => dayBounds.extend(st.latlng));
       if (dayBounds.isValid()) {
         map.fitBounds(dayBounds, { paddingTopLeft: [45, 55], paddingBottomRight: [45, 142], maxZoom: 15 });
       }
+      showMiniToast(`📅 เลือกวันที่ ${formatShortThaiDate(focusedContDay)} (${contActivePlaySteps.length} จุด) — กดปุ่มเล่นเพื่อวิ่งเฉพาะวันนี้`);
     } else {
       fitVisibleBounds();
     }
@@ -2359,6 +2420,7 @@
 
           const segLine = L.polyline([pA, pB], { color: color, weight: 3.8, opacity: 0.85 }).addTo(linesLayer);
           normalLegTasks.push({
+            date: rt.d,
             pt1: pA,
             pt2: pB,
             cacheKey: makeLegCacheKey(pA, pB),
