@@ -211,12 +211,17 @@
       font-size: 11px; font-weight: 600; box-shadow: 0 2px 6px rgba(0,0,0,0.25);
     }
 
-    .popup-box { font-family: 'Kanit', sans-serif; font-size: 12.5px; line-height: 1.45; min-width: 225px; }
+    .popup-box { font-family: 'Kanit', sans-serif; font-size: 12.5px; line-height: 1.45; min-width: 235px; }
     .popup-title { font-weight: 700; font-size: 13.5px; color: #1e3a8a; margin-bottom: 4px; }
     .popup-area-box {
       margin: 4px 0 6px 0; padding: 4px 8px; border-radius: 7px;
       background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af;
       font-size: 11.5px; font-weight: 600; line-height: 1.35;
+    }
+    .popup-travel-box {
+      margin: 5px 0 4px 0; padding: 4px 8px; border-radius: 7px;
+      background: #f0fdf4; border: 1px solid #bbf7d0; color: #166534;
+      font-size: 11.5px; font-weight: 600; line-height: 1.4;
     }
     .popup-link {
       display: inline-block; margin-top: 6px; padding: 3px 9px; border-radius: 6px;
@@ -241,7 +246,7 @@
 
     /* ปุ่มลอย Re-center (เหมือน Google Maps เวลาเลื่อนจอหนีรถ) */
     .btn-recenter-float {
-      position: absolute; right: 14px; bottom: 148px; z-index: 760;
+      position: absolute; right: 14px; bottom: 152px; z-index: 760;
       display: none; align-items: center; gap: 5px;
       background: #ffffff; color: #1d4ed8;
       border: 2px solid #2563eb; border-radius: 22px;
@@ -276,7 +281,7 @@
       border: 1px solid rgba(148, 163, 184, 0.35);
       border-radius: 14px; padding: 9px 12px;
       box-shadow: 0 8px 26px rgba(0,0,0,0.35);
-      max-width: 1050px; margin: 0 auto;
+      max-width: 1120px; margin: 0 auto;
     }
     .cont-dock-top {
       display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
@@ -288,6 +293,10 @@
     .cont-stat-chip {
       background: rgba(255,255,255,0.14); color: #e2e8f0;
       padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 600;
+    }
+    .cont-time-chip {
+      background: rgba(251,191,36,0.2); border: 1px solid rgba(251,191,36,0.45);
+      color: #fde68a; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 600;
     }
     .cont-road-chip {
       background: rgba(16,185,129,0.22); border: 1px solid rgba(52,211,153,0.45);
@@ -308,6 +317,22 @@
     .btn-dock-play.playing { background: #ef4444; border-color: #fca5a5; }
     .btn-dock-active { background: #0284c7; border-color: #7dd3fc; color: #fff; }
 
+    /* กล่องกรอกเวลาหน่วง Popup (วินาที) */
+    .dwell-input-box {
+      display: inline-flex; align-items: center; gap: 4px;
+      background: rgba(255,255,255,0.12); border: 1px solid rgba(251,191,36,0.5);
+      padding: 2px 7px; border-radius: 7px; font-size: 11.5px; font-weight: 600; color: #fef3c7;
+      white-space: nowrap;
+    }
+    .dwell-input {
+      width: 44px; padding: 1px 4px; border-radius: 5px;
+      border: 1px solid rgba(255,255,255,0.35);
+      background: #0f172a; color: #fde047;
+      font-family: inherit; font-size: 12px; font-weight: 700;
+      text-align: center; outline: none;
+    }
+    .dwell-input:focus { border-color: #38bdf8; }
+
     .cont-slider-row {
       display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
     }
@@ -316,7 +341,7 @@
     }
     .cont-current-info {
       font-size: 11.5px; color: #bae6fd; font-weight: 500;
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 460px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 480px;
     }
 
     .cont-days-strip {
@@ -361,7 +386,7 @@
       .live-area-banner { font-size: 11.5px; padding: 5px 10px; max-width: calc(100% - 20px); }
       .cont-dock { left: 6px; right: 6px; bottom: 6px; padding: 8px 9px; }
       .cont-current-info { max-width: 100%; }
-      .btn-recenter-float { bottom: 165px; right: 10px; font-size: 11.5px; padding: 6px 10px; }
+      .btn-recenter-float { bottom: 175px; right: 10px; font-size: 11.5px; padding: 6px 10px; }
     }
   </style>
 </head>
@@ -420,7 +445,7 @@
       <span id="liveAreaText">กำลังระบุพื้นที่ ต./อ./จ....</span>
     </div>
 
-    <!-- ปุ่มลอย Re-center กลับมาล็อกกล้องตามรถ (แสดงเมื่อผู้ใช้เลื่อนแผนที่เองระหว่างเล่น) -->
+    <!-- ปุ่มลอย Re-center กลับมาล็อกกล้องตามรถ -->
     <button type="button" class="btn-recenter-float" id="btnRecenterVehicle" onclick="recenterCameraOnVehicle()">
       🎯 กลับมาล็อกกลางจอ
     </button>
@@ -439,11 +464,18 @@
           <span class="cont-stat-chip" id="contStatDays">0 วัน</span>
           <span class="cont-stat-chip" id="contStatStops">0 จุด</span>
           <span class="cont-stat-chip" id="contStatDist">~0 กม.</span>
+          <span class="cont-time-chip" id="contStatTime">⏱️ ขับรถรวม ~0 นาที</span>
           <span class="cont-road-chip" id="contRoadStatus">🛣️ กำลังจับเส้นถนน...</span>
         </div>
         <div class="cont-controls">
           <button class="btn-dock btn-dock-play" id="btnContPlay" onclick="toggleContPlayback()">▶️ เล่นเส้นทาง</button>
-          <button class="btn-dock" id="btnContSpeed" onclick="cycleContSpeed()" title="ปรับความเร็วการวิ่ง">⚡ 1x</button>
+          <button class="btn-dock" id="btnContNext" onclick="skipToNextContStep()" title="ข้ามไปยังจุดถัดไปทันที (ใช้เวลาตั้งหน่วงไว้นานแต่อ่านจบก่อน)">⏭️ ถัดไป</button>
+          <label class="dwell-input-box" title="กำหนดเวลาที่ให้กรอบรายละเอียดจุดเข้าพบค้างโชว์ก่อนรถออกวิ่งต่อ (วินาที)">
+            <span>⏱️ ค้าง</span>
+            <input type="number" id="contDwellSecInput" class="dwell-input" min="0.5" max="120" step="0.5" value="3" onchange="onDwellSecChange(this.value)" oninput="onDwellSecChange(this.value)">
+            <span>วิ</span>
+          </label>
+          <button class="btn-dock" id="btnContSpeed" onclick="cycleContSpeed()" title="ปรับความเร็วการวิ่งของรถ">⚡ 1x</button>
           <button class="btn-dock" id="btnVehicleIcon" onclick="toggleVehicleIconStyle()" title="สลับไอคอนรถ / คนเดิน">🚗 รถ</button>
           <button class="btn-dock btn-dock-active" id="btnCameraFollow" onclick="toggleCameraFollow()" title="ล็อกตำแหน่งรถให้อยู่กลางหน้าจอแบบ Google Maps">🎯 ล็อกกล้อง: เปิด</button>
           <button class="btn-dock" id="btnContReset" onclick="resetContHighlight()" title="แสดงทุกวันทั้งหมด">🔄 ดูครบทุกวัน</button>
@@ -475,7 +507,6 @@
     '#0891b2', '#ea580c', '#4f46e5', '#059669', '#b91c1c'
   ];
 
-  // ชุดสีไล่ระดับตามวันในโหมด "รูทต่อเนื่องทั้งเดือน"
   const DAY_CONTINUOUS_PALETTE = [
     '#16a34a', '#0284c7', '#1d4ed8', '#6d28d9', '#c026d3',
     '#e11d48', '#ea580c', '#ca8a04', '#0d9488', '#0369a1',
@@ -489,7 +520,7 @@
   let map, placesLayer, linesLayer, repGpsLayer, contArrowLayer, animLayer;
   let allRoutes = [];
   let hasAnyRepGps = false;
-  let showRepGps = false;      // ค่าเริ่มต้น = ปิดและซ่อนปุ่ม (เปิดด้วย #GPS เท่านั้น)
+  let showRepGps = false;
   let continuousMode = false;
   let focusedContDay = null;
 
@@ -503,12 +534,22 @@
 
   // แคชชื่อพื้นที่ จ./อ./ต. ใน RAM + localStorage
   const REVGEO_STORAGE_KEY = 'PREMED_VISIT_REVGEO_V1';
+  const DWELL_STORAGE_KEY  = 'PREMED_VISIT_DWELL_SEC_V1';
   let areaCache = {};
   const areaInflight = {};
   try {
     const savedGeo = localStorage.getItem(REVGEO_STORAGE_KEY);
     if (savedGeo) areaCache = JSON.parse(savedGeo) || {};
   } catch (e) { areaCache = {}; }
+
+  // เวลาหน่วงโชว์ Popup (วินาที) ที่ผู้ใช้กรอกเองได้ — ค่าเริ่มต้น 3 วินาที
+  let popupDwellSec = 3;
+  try {
+    const savedDwell = parseFloat(localStorage.getItem(DWELL_STORAGE_KEY));
+    if (!isNaN(savedDwell) && savedDwell >= 0.5 && savedDwell <= 120) {
+      popupDwellSec = savedDwell;
+    }
+  } catch (e) {}
 
   // ตัวแปรระบบแอนิเมชันรถวิ่งแบบ Google Maps Navigation
   let contTimelineSteps = [];
@@ -517,10 +558,12 @@
   let contPlayIdx = -1;
   let contRafId = null;
   let contPauseTimer = null;
+  let contPauseCountdownTimer = null;
+  let contPauseResolver = null;
   let contSpeedSteps = [1, 2, 4];
   let contSpeedIdx = 0;
-  let vehicleStyle = 'car';     // 'car' หรือ 'walk'
-  let cameraFollowLock = true;  // ล็อกรถไว้กลางจอเหมือน Google Maps
+  let vehicleStyle = 'car';
+  let cameraFollowLock = true;
 
   let vehicleMarker = null;
   let activeTrailGlow = null;
@@ -567,6 +610,15 @@
     return Math.max(0, Math.round((t2 - t1) / 86400000) - 1);
   }
 
+  function timeStrToMins(tStr) {
+    const p = String(tStr || '').split(':');
+    if (p.length < 2) return null;
+    const h = parseInt(p[0], 10);
+    const m = parseInt(p[1], 10);
+    if (isNaN(h) || isNaN(m)) return null;
+    return h * 60 + m;
+  }
+
   function haversineKm(lat1, lng1, lat2, lng2) {
     const toRad = d => d * Math.PI / 180;
     const R = 6371;
@@ -576,6 +628,13 @@
               Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
               Math.sin(dLng / 2) * Math.sin(dLng / 2);
     return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+
+  function estimateDriveMinFromKm(km) {
+    const n = Number(km) || 0;
+    if (n <= 0.1) return 0;
+    const avgKmh = n > 30 ? 65 : (n > 8 ? 48 : 32);
+    return Math.max(1, Math.round((n / avgKmh) * 60));
   }
 
   function calcBearingDeg(lat1, lng1, lat2, lng2) {
@@ -593,12 +652,30 @@
   }
 
   function formatDurationText(mins) {
-    if (!mins || mins <= 0) return '';
-    const h = Math.floor(mins / 60);
-    const m = mins % 60;
+    const mTotal = Math.round(Number(mins) || 0);
+    if (mTotal <= 0) return '0 นาที';
+    const h = Math.floor(mTotal / 60);
+    const m = mTotal % 60;
     if (h > 0 && m > 0) return `${h} ชม. ${m} นาที`;
     if (h > 0) return `${h} ชม.`;
     return `${m} นาที`;
+  }
+
+  // รับค่าเวลาหน่วงจาก Text Box ที่ผู้ใช้กรอกเอง (วินาที)
+  function getDwellMs() {
+    const inp = document.getElementById('contDwellSecInput');
+    let sec = inp ? parseFloat(inp.value) : popupDwellSec;
+    if (isNaN(sec) || sec < 0.5) sec = 0.5;
+    if (sec > 120) sec = 120;
+    return Math.round(sec * 1000);
+  }
+
+  function onDwellSecChange(rawVal) {
+    const parsed = parseFloat(rawVal);
+    if (!isNaN(parsed) && parsed >= 0.5 && parsed <= 120) {
+      popupDwellSec = parsed;
+      try { localStorage.setItem(DWELL_STORAGE_KEY, String(parsed)); } catch (e) {}
+    }
   }
 
   // =========================================================================
@@ -741,6 +818,47 @@
     return `<div class="popup-area-box" data-area-key="${key}">${txt}</div>`;
   }
 
+  // สร้างกล่องแสดงระยะทาง + เวลาขับรถประมาณ + ช่วงเวลาห่างจากจุดก่อนหน้าใน Popup
+  function buildPopupTravelHtml(legCacheKey, fallbackKm, isCrossDay, gapMinInDay) {
+    if (!legCacheKey && !(fallbackKm > 0) && !(gapMinInDay > 0)) return '';
+
+    const cachedRoad = legCacheKey ? roadLegCache[legCacheKey] : null;
+    const km = cachedRoad ? cachedRoad.roadKm : (Number(fallbackKm) || 0);
+    const driveMin = cachedRoad ? cachedRoad.driveMin : estimateDriveMinFromKm(km);
+    const prefix = isCrossDay ? '🛣️ จากจุดท้ายวันก่อน:' : '🛣️ จากจุดก่อนในวัน:';
+    const kmPrefix = cachedRoad ? '' : '~';
+
+    const line1 = km > 0
+      ? `<div>${prefix} <b>${kmPrefix}${km} กม.</b> • ⏱️ ขับรถประมาณ <b>${formatDurationText(driveMin)}</b></div>`
+      : (isCrossDay ? '' : `<div>🛣️ พื้นที่เดิมจากจุดก่อนหน้า</div>`);
+
+    const line2 = (!isCrossDay && gapMinInDay !== null && gapMinInDay !== undefined && gapMinInDay >= 0)
+      ? `<div style="color:#475569; font-weight:500; font-size:11px;">🕒 ห่างเวลาเช็กอินจุดก่อน: +${formatDurationText(gapMinInDay)}</div>`
+      : '';
+
+    if (!line1 && !line2) return '';
+    const attrKey = legCacheKey ? ` data-leg-key="${esc(legCacheKey)}" data-leg-cross="${isCrossDay ? '1' : '0'}" data-leg-gap="${gapMinInDay !== null && gapMinInDay !== undefined ? gapMinInDay : ''}"` : '';
+    return `<div class="popup-travel-box"${attrKey}>${line1}${line2}</div>`;
+  }
+
+  function refreshPopupTravelElements(legCacheKey, roadInfo) {
+    if (!legCacheKey || !roadInfo) return;
+    const els = document.querySelectorAll(`[data-leg-key="${legCacheKey}"]`);
+    els.forEach(el => {
+      const isCross = el.getAttribute('data-leg-cross') === '1';
+      const gapRaw = el.getAttribute('data-leg-gap');
+      const gapMin = (gapRaw !== null && gapRaw !== '') ? parseInt(gapRaw, 10) : null;
+      const prefix = isCross ? '🛣️ จากจุดท้ายวันก่อน:' : '🛣️ จากจุดก่อนในวัน:';
+      const line1 = roadInfo.roadKm > 0
+        ? `<div>${prefix} <b>${roadInfo.roadKm} กม.</b> • ⏱️ ขับรถประมาณ <b>${formatDurationText(roadInfo.driveMin)}</b></div>`
+        : (isCross ? '' : `<div>🛣️ พื้นที่เดิมจากจุดก่อนหน้า</div>`);
+      const line2 = (!isCross && gapMin !== null && !isNaN(gapMin) && gapMin >= 0)
+        ? `<div style="color:#475569; font-weight:500; font-size:11px;">🕒 ห่างเวลาเช็กอินจุดก่อน: +${formatDurationText(gapMin)}</div>`
+        : '';
+      el.innerHTML = line1 + line2;
+    });
+  }
+
   // =========================================================================
   // 🛣️ ระบบวาดเส้นถนนจริง (OSRM Driving API + On-Demand Single Leg Fetch)
   // =========================================================================
@@ -792,19 +910,21 @@
             const info = {
               coords: roadPts,
               roadKm: Math.round(((json.routes[0].distance || 0) / 1000) * 10) / 10,
-              driveMin: Math.round((json.routes[0].duration || 0) / 60)
+              driveMin: Math.max(1, Math.round((json.routes[0].duration || 0) / 60))
             };
             roadLegCache[key] = info;
+            refreshPopupTravelElements(key, info);
             return info;
           }
         }
       }
     } catch (e) {}
 
+    const estKm = Math.round(straightKm * 1.3 * 10) / 10;
     return {
       coords: [pt1, pt2],
-      roadKm: Math.round(straightKm * 1.3 * 10) / 10,
-      driveMin: Math.round((straightKm * 1.3 / 50) * 60)
+      roadKm: estKm,
+      driveMin: estimateDriveMinFromKm(estKm)
     };
   }
 
@@ -821,6 +941,8 @@
       task.arrowMarker = addArrowOnCoords(roadInfo.coords, task.color, contArrowLayer, task.isBridge);
     }
     task.resolvedRoadKm = roadInfo.roadKm;
+    task.resolvedDriveMin = roadInfo.driveMin;
+    refreshPopupTravelElements(task.cacheKey, roadInfo);
   }
 
   function updateContinuousRoadStats(legTasks, doneBatches, totalBatches) {
@@ -834,17 +956,29 @@
     }
 
     if (!continuousMode) return;
-    let inDayKm = 0;
-    let bridgeKm = 0;
+    let inDayKm = 0, bridgeKm = 0;
+    let inDayMin = 0, bridgeMin = 0;
+
     legTasks.forEach(t => {
       const km = (t.resolvedRoadKm !== undefined) ? t.resolvedRoadKm : t.estKm;
-      if (t.isBridge) bridgeKm += km;
-      else inDayKm += km;
+      const mins = (t.resolvedDriveMin !== undefined) ? t.resolvedDriveMin : estimateDriveMinFromKm(km);
+      if (t.isBridge) {
+        bridgeKm += km;
+        bridgeMin += mins;
+      } else {
+        inDayKm += km;
+        inDayMin += mins;
+      }
     });
-    const grand = Math.round((inDayKm + bridgeKm) * 10) / 10;
+
+    const grandKm = Math.round((inDayKm + bridgeKm) * 10) / 10;
+    const grandMin = Math.round(inDayMin + bridgeMin);
+
     document.getElementById('contStatDist').textContent =
-      `ในวัน ${Math.round(inDayKm * 10) / 10} + ข้ามวัน ${Math.round(bridgeKm * 10) / 10} = ${grand.toLocaleString()} กม.`;
-    document.getElementById('statKm').textContent = `${grand.toLocaleString()} กม.`;
+      `ในวัน ${Math.round(inDayKm * 10) / 10} + ข้ามวัน ${Math.round(bridgeKm * 10) / 10} = ${grandKm.toLocaleString()} กม.`;
+    document.getElementById('contStatTime').textContent =
+      `⏱️ ขับรถรวม ~${formatDurationText(grandMin)}`;
+    document.getElementById('statKm').textContent = `${grandKm.toLocaleString()} กม.`;
   }
 
   async function processRoadRoutingTasks(legTasks, myGenId) {
@@ -919,10 +1053,11 @@
                   }
                 });
                 if (roadPts.length >= 2) {
+                  const rKm = Math.round(((leg.distance || 0) / 1000) * 10) / 10;
                   const roadInfo = {
                     coords: roadPts,
-                    roadKm: Math.round(((leg.distance || 0) / 1000) * 10) / 10,
-                    driveMin: Math.round((leg.duration || 0) / 60)
+                    roadKm: rKm,
+                    driveMin: rKm > 0 ? Math.max(1, Math.round((leg.duration || 0) / 60)) : 0
                   };
                   roadLegCache[task.cacheKey] = roadInfo;
                   applyRoadGeometryToTask(task, roadInfo);
@@ -957,20 +1092,13 @@
       <div class="nav-pulse-ring"></div>
       <div class="nav-vehicle-rotator" id="navVehicleRotator" style="transform:rotate(${deg.toFixed(1)}deg);">
         <svg width="42" height="42" viewBox="0 0 48 48" style="filter:drop-shadow(0 3px 6px rgba(0,0,0,0.5));">
-          <!-- ลำแสงนำทางด้านหน้ารถสไตล์ Google Maps -->
           <path d="M24 2 L35 16 L13 16 Z" fill="rgba(56,189,248,0.45)"/>
-          <!-- ตัวรถมุมมองจากด้านบน -->
           <rect x="14" y="10" width="20" height="30" rx="7" fill="#2563eb" stroke="#ffffff" stroke-width="2.5"/>
-          <!-- กระจกหน้ารถ -->
           <path d="M17 18 Q24 14 31 18 L30 23 Q24 21 18 23 Z" fill="#bae6fd"/>
-          <!-- หลังคารถ -->
           <rect x="17.5" y="23.5" width="13" height="8" rx="2.5" fill="#1d4ed8"/>
-          <!-- กระจกหลัง -->
           <rect x="18" y="32.5" width="12" height="3.5" rx="1.5" fill="#93c5fd"/>
-          <!-- ไฟหน้ารถ -->
           <circle cx="17.5" cy="12.5" r="1.6" fill="#fef08a"/>
           <circle cx="30.5" cy="12.5" r="1.6" fill="#fef08a"/>
-          <!-- ไฟท้าย -->
           <rect x="16.5" y="37.5" width="4" height="1.8" rx="0.9" fill="#f87171"/>
           <rect x="27.5" y="37.5" width="4" height="1.8" rx="0.9" fill="#f87171"/>
         </svg>
@@ -1103,6 +1231,8 @@
         : [fromStep.rawPt, toStep.rawPt];
       const pathObj = buildCumulativePath(coords);
       const dispKm = (roadInfo && roadInfo.roadKm > 0) ? roadInfo.roadKm : Math.round(pathObj.totalKm * 10) / 10;
+      const dispMin = (roadInfo && roadInfo.driveMin > 0) ? roadInfo.driveMin : estimateDriveMinFromKm(dispKm);
+      const timeTag = dispMin > 0 ? ` • ⏱️ ~${formatDurationText(dispMin)}` : '';
 
       if (pathObj.totalKm < 0.08) {
         ensureVehicleMarker(toStep.latlng, 0);
@@ -1141,7 +1271,6 @@
         ? `ข้ามวัน ${fromStep.shortDate} ➔ ${toStep.shortDate}`
         : `ว.${toStep.dayNo} (${toStep.shortDate})`;
 
-      // ดึง ต./อ./จ. ของจุดปลายทางรอไว้ล่วงหน้าระหว่างรถวิ่ง
       fetchReverseGeocodeThai(toStep.lat, toStep.lng);
 
       if (cameraFollowLock && map.getZoom() < 11) {
@@ -1168,7 +1297,6 @@
         if (activeTrailGlow) activeTrailGlow.setLatLngs(sample.traced);
         if (activeTrailCore) activeTrailCore.setLatLngs(sample.traced);
 
-        // ล็อกตำแหน่งรถไว้กลางจอแบบ Google Maps Navigation
         if (cameraFollowLock) {
           map.setView(sample.pt, map.getZoom(), { animate: false });
         }
@@ -1176,10 +1304,10 @@
         const drivenKm = (dispKm * easedT).toFixed(1);
         showLiveAreaBanner(
           `${moveIcon} ${legLabel}`,
-          `${fromStep.name} ➔ ${toStep.name} (${drivenKm} / ${dispKm} กม.)`
+          `${fromStep.name} ➔ ${toStep.name} (${drivenKm}/${dispKm} กม.${timeTag})`
         );
         document.getElementById('contCurrentInfo').textContent =
-          `${moveIcon} กำลังเดินทางไปจุดที่ ${toStep.seq}: ${toStep.name} (${drivenKm}/${dispKm} กม.)`;
+          `${moveIcon} กำลังเดินทางไปจุดที่ ${toStep.seq}: ${toStep.name} (${drivenKm}/${dispKm} กม.${timeTag})`;
 
         if (rawT < 1) {
           contRafId = requestAnimationFrame(frame);
@@ -1197,21 +1325,57 @@
     });
   }
 
-  function waitPause(ms, mySessionId) {
+  // หยุดค้างให้ดู Popup ตามวินาทีที่ผู้ใช้กรอกในช่อง (พร้อมนับถอยหลังและกด ⏭️ ถัดไป ข้ามได้ทันที)
+  function waitDwellPause(ms, mySessionId, step) {
     return new Promise(resolve => {
+      contPauseResolver = resolve;
+      const endAt = performance.now() + ms;
+
+      const updateCountdownBadge = () => {
+        if (!isContPlaying || mySessionId !== playSessionId) return;
+        const remainSec = Math.max(0, Math.ceil((endAt - performance.now()) / 1000));
+        if (step && remainSec > 0) {
+          document.getElementById('liveAreaStepBadge').textContent =
+            `ว.${step.dayNo} (${step.shortDate}) จุด ${step.seq} • รอ ${remainSec} วิ`;
+        }
+      };
+
+      updateCountdownBadge();
+      contPauseCountdownTimer = setInterval(updateCountdownBadge, 500);
+
       contPauseTimer = setTimeout(() => {
+        if (contPauseCountdownTimer) {
+          clearInterval(contPauseCountdownTimer);
+          contPauseCountdownTimer = null;
+        }
         contPauseTimer = null;
+        contPauseResolver = null;
         resolve(isContPlaying && mySessionId === playSessionId);
       }, ms);
     });
+  }
+
+  function skipToNextContStep() {
+    if (!contTimelineSteps || contTimelineSteps.length === 0) return;
+    if (isContPlaying && contPauseResolver) {
+      if (contPauseTimer) { clearTimeout(contPauseTimer); contPauseTimer = null; }
+      if (contPauseCountdownTimer) { clearInterval(contPauseCountdownTimer); contPauseCountdownTimer = null; }
+      const fn = contPauseResolver;
+      contPauseResolver = null;
+      fn(true);
+      return;
+    }
+    if (!isContPlaying) {
+      const nextIdx = (contPlayIdx < 0) ? 0 : Math.min(contTimelineSteps.length - 1, contPlayIdx + 1);
+      arriveAtContStep(nextIdx, false);
+    }
   }
 
   async function runContinuousPlayLoop(startIdx, mySessionId) {
     let idx = startIdx;
 
     arriveAtContStep(idx, true);
-    const firstPause = Math.round(1600 / contSpeedSteps[contSpeedIdx]);
-    if (!(await waitPause(firstPause, mySessionId))) return;
+    if (!(await waitDwellPause(getDwellMs(), mySessionId, contTimelineSteps[idx]))) return;
 
     while (idx + 1 < contTimelineSteps.length) {
       if (!isContPlaying || mySessionId !== playSessionId) return;
@@ -1222,8 +1386,7 @@
       if (fromStep.zone !== toStep.zone) {
         idx++;
         arriveAtContStep(idx, true);
-        const zonePause = Math.round(1800 / contSpeedSteps[contSpeedIdx]);
-        if (!(await waitPause(zonePause, mySessionId))) return;
+        if (!(await waitDwellPause(getDwellMs(), mySessionId, contTimelineSteps[idx]))) return;
         continue;
       }
 
@@ -1236,8 +1399,8 @@
       idx++;
       arriveAtContStep(idx, true);
 
-      const arrivePause = Math.round(2000 / contSpeedSteps[contSpeedIdx]);
-      if (!(await waitPause(arrivePause, mySessionId))) return;
+      // ใช้เวลาหน่วงจากช่อง Text Box ตรงๆ (ไม่หารด้วยความเร็วรถ)
+      if (!(await waitDwellPause(getDwellMs(), mySessionId, contTimelineSteps[idx]))) return;
     }
 
     if (mySessionId === playSessionId) {
@@ -1267,6 +1430,9 @@
     }
 
     st.marker.openPopup();
+    if (st.prevLegCacheKey && roadLegCache[st.prevLegCacheKey]) {
+      refreshPopupTravelElements(st.prevLegCacheKey, roadLegCache[st.prevLegCacheKey]);
+    }
 
     const aKey = makeAreaCacheKey(st.lat, st.lng);
     const cachedArea = areaCache[aKey];
@@ -1283,7 +1449,7 @@
     resolveAndFillArea(st.lat, st.lng, areaObj => {
       if (contPlayIdx === clamped) {
         document.getElementById('contCurrentInfo').textContent = `ว.${st.dayNo} (${st.date} ${st.time}) • ${areaObj.full} • ${st.name}`;
-        showLiveAreaBanner(stepTag, `${areaObj.full} — ${st.name}`);
+        document.getElementById('liveAreaText').textContent = `${areaObj.full} — ${st.name}`;
       }
     });
   }
@@ -1338,6 +1504,15 @@
     if (contPauseTimer) {
       clearTimeout(contPauseTimer);
       contPauseTimer = null;
+    }
+    if (contPauseCountdownTimer) {
+      clearInterval(contPauseCountdownTimer);
+      contPauseCountdownTimer = null;
+    }
+    if (contPauseResolver) {
+      const fn = contPauseResolver;
+      contPauseResolver = null;
+      fn(false);
     }
     const btn = document.getElementById('btnContPlay');
     if (btn) {
@@ -1498,6 +1673,9 @@
         updateCameraFollowButtonUI();
       }
     });
+
+    const dwellInput = document.getElementById('contDwellSecInput');
+    if (dwellInput) dwellInput.value = popupDwellSec;
   }
 
   function toggleSidebar() {
@@ -1580,7 +1758,7 @@
 
   function fitVisibleBounds() {
     if (currentBounds && currentBounds.isValid()) {
-      const padBottom = continuousMode ? 132 : 36;
+      const padBottom = continuousMode ? 136 : 36;
       map.fitBounds(currentBounds, { paddingTopLeft: [36, 48], paddingBottomRight: [36, padBottom], maxZoom: 15 });
     }
   }
@@ -1689,7 +1867,7 @@
   function focusRoute(rKey) {
     const b = routeBoundsMap[rKey];
     if (b && b.isValid()) {
-      const padBottom = continuousMode ? 132 : 40;
+      const padBottom = continuousMode ? 136 : 40;
       map.fitBounds(b, { paddingTopLeft: [40, 48], paddingBottomRight: [40, padBottom], maxZoom: 15 });
       if (window.innerWidth <= 768) {
         document.getElementById('sidebar').classList.remove('open');
@@ -1746,7 +1924,7 @@
   }
 
   // =========================================================================
-  // 🧭 โหมดรูทต่อเนื่องทั้งเดือน (จับเส้นถนนจริง OSRM + สีไล่ตามวัน + แสดง ต./อ./จ.)
+  // 🧭 โหมดรูทต่อเนื่องทั้งเดือน (จับเส้นถนนจริง OSRM + สีไล่ตามวัน + แสดง ต./อ./จ. + เวลาขับรถ)
   // =========================================================================
   function renderContinuousMap(filtered, myGenId) {
     const bounds = L.latLngBounds([]);
@@ -1799,6 +1977,7 @@
         const dayPts = [];
         let firstPtOfThisDay = null;
         let lastPtOfThisDay = null;
+        let prevStopInDay = null;
 
         rt.stops.forEach(s => {
           totalStops++;
@@ -1810,9 +1989,34 @@
 
           if (s.lat !== null && s.lng !== null) {
             const rawPt = [s.lat, s.lng];
+            const isFirstValidInDay = !firstPtOfThisDay;
+
+            let prevLegCacheKey = '';
+            let prevFallbackKm = 0;
+            let prevIsCrossDay = false;
+            let gapMinInDay = null;
+
+            if (!isFirstValidInDay && prevStopInDay) {
+              prevLegCacheKey = makeLegCacheKey(prevStopInDay.rawPt, rawPt);
+              const dStraight = haversineKm(prevStopInDay.rawPt[0], prevStopInDay.rawPt[1], rawPt[0], rawPt[1]);
+              prevFallbackKm = s.legKm > 0 ? s.legKm : (dStraight < 0.3 ? 0 : Math.round(dStraight * 1.3 * 10) / 10);
+              prevIsCrossDay = false;
+              const mPrev = timeStrToMins(prevStopInDay.time);
+              const mCur  = timeStrToMins(s.time);
+              if (mPrev !== null && mCur !== null && mCur >= mPrev) {
+                gapMinInDay = mCur - mPrev;
+              }
+            } else if (isFirstValidInDay && prevDayLastPt) {
+              prevLegCacheKey = makeLegCacheKey(prevDayLastPt, rawPt);
+              const dCross = haversineKm(prevDayLastPt[0], prevDayLastPt[1], rawPt[0], rawPt[1]);
+              prevFallbackKm = dCross < 0.3 ? 0 : Math.round(dCross * 1.3 * 10) / 10;
+              prevIsCrossDay = true;
+            }
+
             dayPts.push({ pt: rawPt, stop: s });
             if (!firstPtOfThisDay) firstPtOfThisDay = rawPt;
             lastPtOfThisDay = rawPt;
+            prevStopInDay = { rawPt: rawPt, time: s.time };
             bounds.extend(rawPt);
             rBounds.extend(rawPt);
 
@@ -1852,7 +2056,7 @@
                 ${s.status ? `<div><b>สถานะ:</b> ${esc(s.status)}</div>` : ''}
                 ${s.drug ? `<div><b>ยาที่นำเสนอ:</b> ${esc(s.drug)}</div>` : ''}
                 ${s.comment ? `<div><b>คอมเมนต์:</b> ${esc(s.comment)}</div>` : ''}
-                ${s.legKm > 0 ? `<div><b>ระยะจากจุดก่อนในวัน:</b> ~${s.legKm} กม.</div>` : ''}
+                ${buildPopupTravelHtml(prevLegCacheKey, prevFallbackKm, prevIsCrossDay, gapMinInDay)}
                 ${buildMapPhotoHtml_(s.photoId, photoCap)}
                 <a class="popup-link" href="https://www.google.com/maps?q=${s.lat},${s.lng}" target="_blank" rel="noopener">🧭 เปิดใน Google Maps</a>
               </div>
@@ -1863,6 +2067,9 @@
               .addTo(placesLayer);
 
             m.on('popupopen', () => {
+              if (prevLegCacheKey && roadLegCache[prevLegCacheKey]) {
+                refreshPopupTravelElements(prevLegCacheKey, roadLegCache[prevLegCacheKey]);
+              }
               resolveAndFillArea(s.lat, s.lng, areaObj => {
                 if (continuousMode && !isContPlaying) {
                   showLiveAreaBanner(`ว.${dayNo} (${shortD}) จุดที่ ${s.seq}`, `${areaObj.full} — ${s.name}`);
@@ -1885,6 +2092,7 @@
               lat: s.lat,
               lng: s.lng,
               rawPt: rawPt,
+              prevLegCacheKey: prevLegCacheKey,
               marker: m,
               latlng: dispPt
             });
@@ -1903,7 +2111,8 @@
 
           const buildBridgeTooltip = (km, mins, isRoad) => {
             const roadTag = isRoad ? '🛣️ ถนนจริง' : '~ประมาณ';
-            const timeTag = mins > 0 ? ` (${formatDurationText(mins)})` : '';
+            const dMin = mins > 0 ? mins : estimateDriveMinFromKm(km);
+            const timeTag = dMin > 0 ? ` • ⏱️ ~${formatDurationText(dMin)}` : '';
             return `🧭 ${zoneName}: ข้ามวัน ${formatShortThaiDate(prevDayDate)} ➔ ${shortD}${gapLabel} • ${roadTag} ${km} กม.${timeTag}`;
           };
 
@@ -1943,7 +2152,8 @@
 
           const buildDayTooltip = (km, mins, isRoad) => {
             const roadTag = isRoad ? '🛣️ ถนนจริง' : '~ประมาณ';
-            const timeTag = mins > 0 ? ` (${formatDurationText(mins)})` : '';
+            const dMin = mins > 0 ? mins : estimateDriveMinFromKm(km);
+            const timeTag = dMin > 0 ? ` • ⏱️ ~${formatDurationText(dMin)}` : '';
             return `📅 ${zoneName} (${rt.d}): จุด ${stopA.seq} ➔ ${stopB.seq} • ${roadTag} ${km} กม.${timeTag}`;
           };
 
@@ -2023,7 +2233,7 @@
         if (st.date === focusedContDay) dayBounds.extend(st.latlng);
       });
       if (dayBounds.isValid()) {
-        map.fitBounds(dayBounds, { paddingTopLeft: [45, 55], paddingBottomRight: [45, 138], maxZoom: 15 });
+        map.fitBounds(dayBounds, { paddingTopLeft: [45, 55], paddingBottomRight: [45, 142], maxZoom: 15 });
       }
     } else {
       fitVisibleBounds();
@@ -2076,6 +2286,7 @@
         const rKey = `${rt.d}_${rt.z}`;
         const rBounds = L.latLngBounds([]);
         totalKm += Number(rt.k) || 0;
+        let prevStopInDay = null;
 
         rt.stops.forEach(s => {
           totalStops++;
@@ -2085,7 +2296,21 @@
 
           if (s.lat !== null && s.lng !== null) {
             const pt = [s.lat, s.lng];
+            let prevLegKey = '';
+            let prevFallbackKm = 0;
+            let gapMin = null;
+
+            if (prevStopInDay) {
+              prevLegKey = makeLegCacheKey(prevStopInDay.pt, pt);
+              const dStr = haversineKm(prevStopInDay.pt[0], prevStopInDay.pt[1], pt[0], pt[1]);
+              prevFallbackKm = s.legKm > 0 ? s.legKm : (dStr < 0.3 ? 0 : Math.round(dStr * 1.3 * 10) / 10);
+              const mPrev = timeStrToMins(prevStopInDay.time);
+              const mCur  = timeStrToMins(s.time);
+              if (mPrev !== null && mCur !== null && mCur >= mPrev) gapMin = mCur - mPrev;
+            }
+
             dayPts.push({ pt: pt, stop: s });
+            prevStopInDay = { pt: pt, time: s.time };
             bounds.extend(pt);
             rBounds.extend(pt);
 
@@ -2106,14 +2331,19 @@
                 ${s.status ? `<div><b>สถานะ:</b> ${esc(s.status)}</div>` : ''}
                 ${s.drug ? `<div><b>ยาที่นำเสนอ:</b> ${esc(s.drug)}</div>` : ''}
                 ${s.comment ? `<div><b>คอมเมนต์:</b> ${esc(s.comment)}</div>` : ''}
-                ${s.legKm > 0 ? `<div><b>ระยะจากจุดก่อน:</b> ~${s.legKm} กม.</div>` : ''}
+                ${buildPopupTravelHtml(prevLegKey, prevFallbackKm, false, gapMin)}
                 ${buildMapPhotoHtml_(s.photoId, photoCap)}
                 <a class="popup-link" href="https://www.google.com/maps?q=${s.lat},${s.lng}" target="_blank" rel="noopener">🧭 เปิดใน Google Maps</a>
               </div>
             `;
 
             const m = L.marker(pt, { icon: icon }).bindPopup(popupHtml);
-            m.on('popupopen', () => resolveAndFillArea(s.lat, s.lng));
+            m.on('popupopen', () => {
+              if (prevLegKey && roadLegCache[prevLegKey]) {
+                refreshPopupTravelElements(prevLegKey, roadLegCache[prevLegKey]);
+              }
+              resolveAndFillArea(s.lat, s.lng);
+            });
             m.addTo(placesLayer);
             markerRefMap[key] = m;
           }
