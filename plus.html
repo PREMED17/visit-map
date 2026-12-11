@@ -37,8 +37,7 @@
       white-space: nowrap; transition: 0.15s;
     }
     .btn-top:hover { background: rgba(255,255,255,0.22); }
-    .btn-gps-off { background: rgba(15,23,42,0.55); border-color: #94a3b8; color: #e2e8f0; }
-    .btn-gps-on  { background: #dc2626; border-color: #fca5a5; color: #fff; box-shadow: 0 0 10px rgba(239,68,68,0.55); }
+    .btn-gps-on   { background: #dc2626; border-color: #fca5a5; color: #fff; box-shadow: 0 0 10px rgba(239,68,68,0.55); }
     .btn-cont-off { background: rgba(15,23,42,0.55); border-color: #38bdf8; color: #e0f2fe; }
     .btn-cont-on  { background: linear-gradient(135deg, #059669, #0284c7); border-color: #a7f3d0; color: #fff; box-shadow: 0 0 12px rgba(16,185,129,0.55); }
 
@@ -184,13 +183,21 @@
       background: #e8f0fe; color: #1a73e8; text-decoration: none; font-weight: 600; font-size: 11.5px;
     }
 
-    /* แถบอธิบายสีเมื่อเปิดโหมด GPS ผท. */
+    /* แถบอธิบายสีเมื่อเปิดโหมดลับ GPS ผท. */
     .gps-legend {
       position: absolute; top: 10px; right: 12px;
       z-index: 700; background: rgba(15,23,42,0.9); color: #fff;
       padding: 5px 11px; border-radius: 16px; font-size: 11px;
       display: none; align-items: center; gap: 9px; white-space: nowrap;
       box-shadow: 0 3px 10px rgba(0,0,0,0.28);
+    }
+
+    /* แจ้งเตือนเล็กๆ ชั่วคราว (เช่น ลิงก์ไม่มีพิกัด ผท.) */
+    .mini-toast {
+      position: fixed; top: 58px; left: 50%; transform: translateX(-50%);
+      z-index: 2500; background: rgba(15,23,42,0.92); color: #fff;
+      padding: 7px 14px; border-radius: 20px; font-size: 12.5px; font-weight: 600;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.3); display: none; white-space: nowrap;
     }
 
     /* แผงควบคุมโหมดรูทต่อเนื่องทั้งเดือน (ลอยด้านล่างของแผนที่) */
@@ -297,19 +304,19 @@
     </div>
 
     <div class="top-actions">
-      <!-- เลือกเขตเร็วๆ บนแถบด้านบน (ใช้สะดวกเวลาเปิดโหมดรูทต่อเนื่องแบบเต็มแผนที่) -->
+      <!-- เลือกเขตเร็วๆ บนแถบด้านบน -->
       <select id="topZoneSelect" class="top-zone-select" style="display:none;" onchange="syncZoneFromTopbar()" title="เลือกเขตผู้แทน">
         <option value="ALL">ทุกเขต (ALL)</option>
       </select>
 
-      <!-- ปุ่มเปิด/ปิดโหมดรูทต่อเนื่องทั้งเดือน (แผนที่เต็มจอ + สีไล่ตามวัน + เชื่อมเส้นข้ามวัน) -->
+      <!-- ปุ่มเปิด/ปิดโหมดรูทต่อเนื่องทั้งเดือน -->
       <button id="btnToggleContinuous" class="btn-top btn-cont-off" onclick="toggleContinuousMode()" title="แสดงเส้นทางต่อเนื่องตั้งแต่วันแรกจนถึงวันสุดท้ายของเดือน">
         🧭 รูทต่อเนื่องทั้งเดือน: ปิด
       </button>
 
-      <!-- ปุ่ม Show / Hide GPS ตำแหน่ง ผท. -->
-      <button id="btnToggleRepGps" class="btn-top btn-gps-off" style="display:none;" onclick="toggleRepGpsMode()">
-        👁️ GPS ผท.: ซ่อนอยู่
+      <!-- ป้ายซ่อนโหมดลับ: ซ่อนถาวร จะโผล่มาเฉพาะหลังพิมพ์ #GPS เพื่อกดปิดได้ง่าย -->
+      <button id="btnSecretGpsBadge" class="btn-top btn-gps-on" style="display:none;" onclick="setSecretGpsMode(false)" title="คลิกเพื่อปิดและซ่อนโหมด GPS ทันที">
+        📍 โหมด GPS (คลิกเพื่อซ่อน)
       </button>
 
       <button class="btn-top" onclick="fitVisibleBounds()">🎯 จัดกลางแผนที่</button>
@@ -323,7 +330,7 @@
           <select id="zoneSelect" onchange="syncZoneFromSidebar()"><option value="ALL">ทุกเขต (ALL)</option></select>
           <select id="daySelect" onchange="renderMap()"><option value="ALL">ทุกวัน (ALL)</option></select>
         </div>
-        <input type="search" id="searchInput" placeholder="🔎 ค้นหาสถานที่, รหัสลูกค้า, ยา..." oninput="renderMap()">
+        <input type="search" id="searchInput" placeholder="🔎 ค้นหาสถานที่, รหัสลูกค้า, ยา..." oninput="handleSearchInput()" onkeydown="handleSearchKey(event)">
         <div class="stats-bar">
           <span id="statRoutes">0 เส้นทาง</span>
           <span id="statStops">0 จุด</span>
@@ -342,7 +349,7 @@
       <span style="color:#f87171;">📱 แดง = นอกจุด</span>
     </div>
 
-    <!-- แผงควบคุมรูทต่อเนื่องทั้งเดือน (แสดงเฉพาะเมื่อเปิดโหมดรูทต่อเนื่อง) -->
+    <!-- แผงควบคุมรูทต่อเนื่องทั้งเดือน -->
     <div class="cont-dock" id="contDock">
       <div class="cont-dock-top">
         <div class="cont-title">
@@ -369,6 +376,8 @@
   </div>
 </div>
 
+<div class="mini-toast" id="miniToast"></div>
+
 <div class="error-screen" id="errorScreen">
   <div style="font-size:40px;">🗺️</div>
   <h2 id="errTitle" style="color:#dc2626;">ไม่พบข้อมูลแผนที่</h2>
@@ -376,7 +385,6 @@
 </div>
 
 <script>
-  // ชุดสีสำหรับโหมดปกติ
   const ROUTE_COLORS = [
     '#1a73e8', '#0f9d58', '#d97706', '#7c3aed', '#db2777',
     '#0891b2', '#ea580c', '#4f46e5', '#059669', '#b91c1c'
@@ -384,56 +392,32 @@
 
   // ชุดสีไล่ระดับตามวันในโหมด "รูทต่อเนื่องทั้งเดือน" (วันแรกเขียว -> ฟ้า -> น้ำเงิน -> ม่วง -> ชมพู -> แดง -> ส้ม...)
   const DAY_CONTINUOUS_PALETTE = [
-    '#16a34a', // วันที่ 1: เขียว
-    '#0284c7', // วันที่ 2: ฟ้า
-    '#1d4ed8', // วันที่ 3: น้ำเงิน
-    '#6d28d9', // วันที่ 4: ม่วงเข้ม
-    '#c026d3', // วันที่ 5: ม่วงชมพู
-    '#e11d48', // วันที่ 6: แดงกุหลาบ
-    '#ea580c', // วันที่ 7: ส้ม
-    '#ca8a04', // วันที่ 8: เหลืองอำพัน
-    '#0d9488', // วันที่ 9: เขียวน้ำทะเล
-    '#0369a1', // วันที่ 10: ฟ้าเข้ม
-    '#4338ca', // วันที่ 11: คราม
-    '#9333ea', // วันที่ 12: ม่วงสด
-    '#db2777', // วันที่ 13: ชมพูเข้ม
-    '#dc2626', // วันที่ 14: แดง
-    '#d97706', // วันที่ 15: ส้มทอง
-    '#65a30d', // วันที่ 16: เขียวมะกอก
-    '#059669', // วันที่ 17: เขียวมรกต
-    '#0891b2', // วันที่ 18: ฟ้าอมเขียว
-    '#2563eb', // วันที่ 19: น้ำเงินสว่าง
-    '#7c3aed', // วันที่ 20: ม่วงไวโอเลต
-    '#be185d', // วันที่ 21: บานเย็นเข้ม
-    '#b91c1c', // วันที่ 22: แดงเลือดหมู
-    '#c2410c', // วันที่ 23: ส้มอิฐ
-    '#a16207', // วันที่ 24: น้ำตาลทอง
-    '#15803d', // วันที่ 25: เขียวเข้ม
-    '#0e7490', // วันที่ 26: น้ำเงินอมเขียว
-    '#3730a3', // วันที่ 27: กรมท่า
-    '#7e22ce', // วันที่ 28: ม่วงองุ่น
-    '#9d174d', // วันที่ 29: ไวน์แดง
-    '#9a3412', // วันที่ 30: ส้มเข้ม
-    '#065f46'  // วันที่ 31: เขียวไพร
+    '#16a34a', '#0284c7', '#1d4ed8', '#6d28d9', '#c026d3',
+    '#e11d48', '#ea580c', '#ca8a04', '#0d9488', '#0369a1',
+    '#4338ca', '#9333ea', '#db2777', '#dc2626', '#d97706',
+    '#65a30d', '#059669', '#0891b2', '#2563eb', '#7c3aed',
+    '#be185d', '#b91c1c', '#c2410c', '#a16207', '#15803d',
+    '#0e7490', '#3730a3', '#7e22ce', '#9d174d', '#9a3412',
+    '#065f46'
   ];
 
   let map, placesLayer, linesLayer, repGpsLayer, contArrowLayer;
   let allRoutes = [];
   let hasAnyRepGps = false;
-  let showRepGps = false;      // ค่าเริ่มต้น = ซ่อนตำแหน่ง GPS ผท.
-  let continuousMode = false;  // โหมดรูทต่อเนื่องทั้งเดือน
-  let focusedContDay = null;   // วันที่ถูกกดไฮไลต์ในโหมดต่อเนื่อง (null = ดูครบทุกวัน)
+  let showRepGps = false;      // ค่าเริ่มต้น = ปิดและซ่อนปุ่ม (เปิดด้วยคำสั่งลับ #GPS เท่านั้น)
+  let continuousMode = false;
+  let focusedContDay = null;
 
   let markerRefMap = {};
   let routeBoundsMap = {};
   let currentBounds = null;
 
-  // ตัวแปรสำหรับ Playback ไล่ดูเส้นทางต่อเนื่องทีละจุด
   let contTimelineSteps = [];
   let contPlayTimer = null;
   let contPlayIdx = -1;
   let contSpeedSteps = [1, 2, 4];
   let contSpeedIdx = 0;
+  let toastTimer = null;
 
   function esc(s) {
     return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -448,6 +432,15 @@
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
       .replace(/\r?\n/g, ' ');
+  }
+
+  function showMiniToast(msg) {
+    const el = document.getElementById('miniToast');
+    if (!el) return;
+    el.textContent = msg;
+    el.style.display = 'block';
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { el.style.display = 'none'; }, 2400);
   }
 
   function formatShortThaiDate(iso) {
@@ -499,6 +492,69 @@
       iconAnchor: [size / 2, size / 2]
     });
     L.marker([midLat, midLng], { icon: icon, interactive: false, zIndexOffset: isBridge ? 180 : 120 }).addTo(targetLayer);
+  }
+
+  // 🔐 คีย์ลับเปิด/ปิดตำแหน่ง GPS ผท. (ใช้คำสั่งเดียวกับหน้า LOG FLOW: #GPS / gpsตัวแทน / gpsrep)
+  function isSecretGpsCommand(rawText) {
+    const clean = String(rawText || '').trim().toLowerCase().replace(/\s+/g, '');
+    return clean === '#gps' || clean === 'gpsตัวแทน' || clean === 'gpsrep';
+  }
+
+  function setSecretGpsMode(enable) {
+    const targetState = Boolean(enable);
+    if (targetState && !hasAnyRepGps) {
+      showMiniToast('ℹ️ ลิงก์นี้ไม่มีข้อมูลพิกัดมือถือแนบมาด้วย');
+      showRepGps = false;
+    } else {
+      showRepGps = targetState;
+    }
+
+    const badge = document.getElementById('btnSecretGpsBadge');
+    const legend = document.getElementById('gpsLegend');
+
+    if (showRepGps) {
+      repGpsLayer.addTo(map);
+      badge.style.display = 'inline-flex';
+      legend.style.display = 'flex';
+      if (continuousMode || window.innerWidth <= 768) {
+        const sb = document.getElementById('sidebar');
+        if (window.innerWidth <= 768) sb.classList.remove('open');
+        else sb.classList.add('collapsed-desktop');
+        setTimeout(() => { if (map) map.invalidateSize(); }, 260);
+      }
+    } else {
+      map.removeLayer(repGpsLayer);
+      badge.style.display = 'none';
+      legend.style.display = 'none';
+    }
+    renderMap(false);
+  }
+
+  function handleSearchInput() {
+    const input = document.getElementById('searchInput');
+    const val = (input.value || '').trim();
+    if (isSecretGpsCommand(val)) {
+      input.value = '';
+      input.blur();
+      setSecretGpsMode(!showRepGps);
+      return;
+    }
+    renderMap();
+  }
+
+  function handleSearchKey(e) {
+    if (e.key === 'Enter' || e.keyCode === 13) {
+      const input = document.getElementById('searchInput');
+      const val = (input.value || '').trim();
+      if (isSecretGpsCommand(val)) {
+        e.preventDefault();
+        input.value = '';
+        input.blur();
+        setSecretGpsMode(!showRepGps);
+        return;
+      }
+      renderMap();
+    }
   }
 
   // 📸 ตัวช่วยสร้างภาพย่อใน Popup และเปิดดูภาพขนาดเต็ม (Lightbox)
@@ -621,7 +677,6 @@
       btn.innerHTML = '🧭 รูทต่อเนื่องทั้งเดือน: เปิด';
       dock.style.display = 'flex';
 
-      // ซ่อนแถบข้างอัตโนมัติเพื่อให้เห็น "แผนที่อย่างเดียว" เต็มตา (กด ☰ รายการ กลับมาดูได้ตลอด)
       if (window.innerWidth <= 768) {
         sb.classList.remove('open');
       } else {
@@ -641,25 +696,6 @@
       if (map) map.invalidateSize();
       renderMap();
     }, 260);
-  }
-
-  function toggleRepGpsMode() {
-    showRepGps = !showRepGps;
-    const btn = document.getElementById('btnToggleRepGps');
-    const legend = document.getElementById('gpsLegend');
-
-    if (showRepGps) {
-      repGpsLayer.addTo(map);
-      btn.className = 'btn-top btn-gps-on';
-      btn.innerHTML = '📍 GPS ผท.: กำลังแสดง';
-      legend.style.display = 'flex';
-    } else {
-      map.removeLayer(repGpsLayer);
-      btn.className = 'btn-top btn-gps-off';
-      btn.innerHTML = '👁️ GPS ผท.: ซ่อนอยู่';
-      legend.style.display = 'none';
-    }
-    renderSidebarOnly();
   }
 
   function fitVisibleBounds() {
@@ -781,7 +817,6 @@
     }
   }
 
-  // วาดหมุด GPS ผท. (ใช้ร่วมกันทั้งโหมดปกติและโหมดรูทต่อเนื่อง)
   function addRepGpsMarker(rt, s, photoCap) {
     if (s.aLat === null || s.aLng === null) return;
     const aPt = [s.aLat, s.aLng];
@@ -834,7 +869,6 @@
     const bounds = L.latLngBounds([]);
     contTimelineSteps = [];
 
-    // 1. เรียงวันที่มีทั้งหมดและกำหนดสีประจำวัน (วันแรกเขียว -> ฟ้า -> น้ำเงิน -> ...)
     const uniqueDays = Array.from(new Set(filtered.map(r => r.d))).sort();
     const dayColorMap = {};
     const dayIndexMap = {};
@@ -845,7 +879,6 @@
       dayStopCountMap[d] = 0;
     });
 
-    // 2. จัดกลุ่มเส้นทางแยกตามเขต (แต่ละเขตเชื่อมเส้นต่อเนื่องเฉพาะของเขตตัวเอง ห้ามข้ามเขต)
     const byZone = {};
     filtered.forEach(rt => {
       if (!byZone[rt.z]) byZone[rt.z] = [];
@@ -902,7 +935,6 @@
             bounds.extend(rawPt);
             rBounds.extend(rawPt);
 
-            // ขยับหมุดเล็กน้อยเฉพาะกรณีวนกลับมาพิกัดเดิมซ้ำหลายวัน เพื่อให้คลิกดูได้ทุกวัน
             const cKey = `${s.lat.toFixed(5)},${s.lng.toFixed(5)}`;
             const dupIdx = coordSeenCount[cKey] || 0;
             coordSeenCount[cKey] = dupIdx + 1;
@@ -964,11 +996,10 @@
             });
           }
 
-          // หมุด GPS ผท. (ยังคงแสดง/ซ่อนตามปุ่ม GPS ผท. เหมือนเดิม)
           addRepGpsMarker(rt, s, photoCap);
         });
 
-        // ลากเส้นเชื่อม "ข้ามวัน" จากจุดสุดท้ายของวันก่อนหน้า -> จุดแรกของวันนี้ (เส้นประ + ลูกศร)
+        // เส้นเชื่อมข้ามวัน (เส้นประ + ลูกศร)
         if (prevDayLastPt && firstPtOfThisDay) {
           const gapDays = calcGapDays(prevDayDate, rt.d);
           const rawDist = haversineKm(prevDayLastPt[0], prevDayLastPt[1], firstPtOfThisDay[0], firstPtOfThisDay[1]);
@@ -994,7 +1025,7 @@
           }
         }
 
-        // ลากเส้นเชื่อมภายในวัน (เส้นทึบสีประจำวัน + ลูกศรทิศทางแต่ละช่วง)
+        // เส้นเชื่อมภายในวัน (เส้นทึบสีประจำวัน + ลูกศรทิศทาง)
         if (dayPts.length >= 2) {
           const dayLine = L.polyline(dayPts, {
             color: dayColor,
@@ -1022,7 +1053,6 @@
       });
     });
 
-    // อัปเดตสถิติและแถบสีรายวันในแผงควบคุมด้านล่าง
     const grandKm = Math.round((totalDayKm + totalBridgeKm) * 10) / 10;
     document.getElementById('contStatDays').textContent = `${uniqueDays.length} วันวิ่งงาน`;
     document.getElementById('contStatStops').textContent = `${totalStops} จุด`;
@@ -1109,9 +1139,7 @@
     contSpeedIdx = (contSpeedIdx + 1) % contSpeedSteps.length;
     const sp = contSpeedSteps[contSpeedIdx];
     document.getElementById('btnContSpeed').textContent = `⚡ ${sp}x`;
-    if (contPlayTimer) {
-      startContInterval();
-    }
+    if (contPlayTimer) startContInterval();
   }
 
   function startContInterval() {
@@ -1159,7 +1187,7 @@
   }
 
   // =========================================================================
-  // 🗺️ วาดแผนที่หลัก (สลับอัตโนมัติระหว่าง โหมดปกติ กับ โหมดรูทต่อเนื่องทั้งเดือน)
+  // 🗺️ วาดแผนที่หลัก
   // =========================================================================
   function renderMap(shouldFitBounds) {
     const autoFit = (shouldFitBounds !== false);
@@ -1321,10 +1349,7 @@
         dSel.innerHTML += `<option value="${esc(d)}">วันที่ ${esc(d)}</option>`;
       });
 
-      if (hasAnyRepGps) {
-        document.getElementById('btnToggleRepGps').style.display = 'inline-flex';
-      }
-
+      // ไม่แสดงปุ่ม GPS บนหน้าจอ — เปิดเฉพาะเมื่อพิมพ์ #GPS ในช่องค้นหาเท่านั้น
       renderMap(true);
     } catch (err) {
       showError('ไม่สามารถอ่านข้อมูลแผนที่ได้', err.message || String(err));
