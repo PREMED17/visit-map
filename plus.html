@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>VISIT MAP PLUS — PREMED</title>
+  <title>แผนที่เส้นทางเข้าพบ — PREMED</title>
   <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -255,7 +255,7 @@
     }
     .btn-recenter-float:hover { background: #eff6ff; }
 
-    /* แถบอธิบายสีเมื่อเปิดโหมดลับ GPS ผท. */
+    /* แถบอธิบายสีเมื่อเปิดโหมดลับ */
     .gps-legend {
       position: absolute; top: 10px; right: 12px;
       z-index: 700; background: rgba(15,23,42,0.9); color: #fff;
@@ -396,7 +396,7 @@
     <div class="brand">
       <button class="btn-top" id="btnToggleSidebar" onclick="toggleSidebar()" title="เปิด/ปิดแถบรายการ">☰ รายการ</button>
       <div style="min-width:0;">
-        <div class="brand-title" id="hdrTitle">🗺️ VISIT MAP PLUS</div>
+        <div class="brand-title" id="hdrTitle">🗺️ แผนที่เส้นทางเข้าพบ</div>
         <div class="brand-sub" id="hdrSub">กำลังโหลดข้อมูลเส้นทาง...</div>
       </div>
     </div>
@@ -411,8 +411,8 @@
       </button>
 
       <!-- ป้ายซ่อนโหมดลับ: ซ่อนถาวร จะโผล่เฉพาะหลังพิมพ์ #GPS เพื่อกดปิดได้ง่าย -->
-      <button id="btnSecretGpsBadge" class="btn-top btn-gps-on" style="display:none;" onclick="setSecretGpsMode(false)" title="คลิกเพื่อปิดและซ่อนโหมด GPS ทันที">
-        📍 โหมด GPS (คลิกเพื่อซ่อน)
+      <button id="btnSecretGpsBadge" class="btn-top btn-gps-on" style="display:none;" onclick="setSecretGpsMode(false)" title="คลิกเพื่อปิดและซ่อนโหมดตรวจสอบทันที">
+        📍 โหมดตรวจสอบ (คลิกเพื่อซ่อน)
       </button>
 
       <button class="btn-top" onclick="fitVisibleBounds()">🎯 จัดกลางแผนที่</button>
@@ -522,7 +522,7 @@
   let hasAnyRepGps = false;
   let showRepGps = false;
   let continuousMode = false;
-  let focusedContDay = null; // null = เล่นทั้งเดือน | 'YYYY-MM-DD' = เล่นเฉพาะวันนั้น
+  let focusedContDay = null;
 
   let markerRefMap = {};
   let routeBoundsMap = {};
@@ -533,8 +533,8 @@
   const roadLegCache = {};
 
   // แคชชื่อพื้นที่ จ./อ./ต. ใน RAM + localStorage
-  const REVGEO_STORAGE_KEY = 'PREMED_VISIT_REVGEO_V1';
-  const DWELL_STORAGE_KEY  = 'PREMED_VISIT_DWELL_SEC_V1';
+  const REVGEO_STORAGE_KEY = 'PREMED_ROUTE_REVGEO_V1';
+  const DWELL_STORAGE_KEY  = 'PREMED_ROUTE_DWELL_SEC_V1';
   let areaCache = {};
   const areaInflight = {};
   try {
@@ -551,12 +551,11 @@
     }
   } catch (e) {}
 
-  // ตัวแปรระบบแอนิเมชันรถวิ่งแบบ Google Maps Navigation
-  let contTimelineSteps = [];     // จุดทั้งหมดในเดือน
-  let contActivePlaySteps = [];   // จุดที่จะใช้เล่นจริง (ทั้งเดือน หรือ เฉพาะวันที่คลิกเลือก)
+  let contTimelineSteps = [];
+  let contActivePlaySteps = [];
   let isContPlaying = false;
   let playSessionId = 0;
-  let contPlayIdx = -1;           // index ภายใน contActivePlaySteps
+  let contPlayIdx = -1;
   let contRafId = null;
   let contPauseTimer = null;
   let contPauseCountdownTimer = null;
@@ -964,7 +963,6 @@
     if (!continuousMode) return;
 
     if (focusedContDay) {
-      // โหมดรายวัน: คำนวณเฉพาะระยะทางและเวลาขับรถของวันที่เลือก
       let dayKm = 0, dayMin = 0;
       legTasks.forEach(t => {
         if (!t.isBridge && t.date === focusedContDay) {
@@ -980,7 +978,6 @@
       return;
     }
 
-    // โหมดทั้งเดือน: คำนวณรวมในวัน + ข้ามวัน
     let inDayKm = 0, bridgeKm = 0;
     let inDayMin = 0, bridgeMin = 0;
 
@@ -1501,7 +1498,6 @@
     }
     if (!contActivePlaySteps || contActivePlaySteps.length === 0) return;
 
-    // คง focusedContDay ไว้เหมือนเดิม: ถ้าเลือกวันไว้ จะเล่นเฉพาะวันนั้น!
     const startFrom = (contPlayIdx < 0 || contPlayIdx >= contActivePlaySteps.length - 1) ? 0 : contPlayIdx;
     if (startFrom === 0) {
       clearAnimVisuals();
@@ -1550,7 +1546,7 @@
     }
   }
 
-  // 🔐 คีย์ลับเปิด/ปิดตำแหน่ง GPS ผท. (พิมพ์ #GPS / gpsตัวแทน / gpsrep ในช่องค้นหา)
+  // 🔐 คีย์ลับเปิด/ปิดตำแหน่งพิกัด ผท. (พิมพ์ #GPS / gpsตัวแทน / gpsrep ในช่องค้นหา)
   function isSecretGpsCommand(rawText) {
     const clean = String(rawText || '').trim().toLowerCase().replace(/\s+/g, '');
     return clean === '#gps' || clean === 'gpsตัวแทน' || clean === 'gpsrep';
@@ -1559,7 +1555,7 @@
   function setSecretGpsMode(enable) {
     const targetState = Boolean(enable);
     if (targetState && !hasAnyRepGps) {
-      showMiniToast('ℹ️ ลิงก์นี้ไม่มีข้อมูลพิกัดมือถือแนบมาด้วย');
+      showMiniToast('ℹ️ ลิงก์นี้ไม่มีข้อมูลพิกัดแนบมาด้วย');
       showRepGps = false;
     } else {
       showRepGps = targetState;
@@ -1927,12 +1923,12 @@
         <div><b>สถานที่อ้างอิง:</b> ${esc(s.name)}</div>
         ${buildPopupAreaHtml(s.aLat, s.aLng)}
         <div><b>วัน/เวลาอ้างอิง:</b> ${esc(rt.d)} (${esc(s.time)}) • เขต ${esc(rt.z)}</div>
-        ${s.aFlag ? `<div><b>ผลตรวจ GPS:</b> <b style="color:${gpsColor};">${esc(s.aFlag)}</b></div>` : ''}
+        ${s.aFlag ? `<div><b>ผลตรวจพิกัด:</b> <b style="color:${gpsColor};">${esc(s.aFlag)}</b></div>` : ''}
         ${s.aDist ? `<div><b>ห่างจากสถานที่:</b> ${esc(s.aDist)} กม.</div>` : ''}
         ${s.aLogged ? `<div><b>เวลากดส่งจริง:</b> ${esc(s.aLogged)}</div>` : ''}
         <div><b>พิกัดมือถือ:</b> ${s.aLat}, ${s.aLng}</div>
         ${buildMapPhotoHtml_(s.photoId, photoCap)}
-        <a class="popup-link" href="https://www.google.com/maps?q=${s.aLat},${s.aLng}" target="_blank" rel="noopener">📍 ดูพิกัด ผท. ใน Google Maps</a>
+        <a class="popup-link" href="https://www.google.com/maps?q=${s.aLat},${s.aLng}" target="_blank" rel="noopener">📍 ดูพิกัดใน Google Maps</a>
       </div>
     `;
 
@@ -2229,12 +2225,10 @@
       });
     });
 
-    // ชุดจุดที่จะใช้เล่นจริง (เฉพาะวันที่เลือก หรือ ทั้งเดือน)
     contActivePlaySteps = focusedContDay
       ? contTimelineSteps.filter(st => st.date === focusedContDay)
       : contTimelineSteps.slice();
 
-    // อัปเดตหัวข้อ, ชิปสถิติ, ปุ่มเล่น และสไลเดอร์ ให้ตรงกับโหมดรายวัน / ทั้งเดือน
     const titleEl = document.getElementById('contTitleLabel');
     if (focusedContDay) {
       const fNo = dayIndexMap[focusedContDay] || 1;
@@ -2463,7 +2457,7 @@
       const hash = window.location.hash || '';
       const match = hash.match(/#m=([A-Za-z0-9\-_]+)/);
       if (!match) {
-        showError('ไม่พบข้อมูลเส้นทางในลิงก์', 'กรุณาเปิดลิงก์จากคำสั่ง visit plus ในระบบออเดอร์ครับ');
+        showError('ไม่พบข้อมูลเส้นทางในลิงก์', 'กรุณาเปิดลิงก์จากระบบรายงานสรุปอีกครั้งครับ');
         return;
       }
 
@@ -2471,7 +2465,7 @@
       const jsonStr = pako.ungzip(bytes, { to: 'string' });
       const payload = JSON.parse(jsonStr);
 
-      document.getElementById('hdrTitle').textContent = `🗺️ VISIT MAP PLUS (${payload.z || 'ALL'})`;
+      document.getElementById('hdrTitle').textContent = `🗺️ แผนที่เส้นทางเข้าพบ (${payload.z || 'ALL'})`;
       document.getElementById('hdrSub').textContent = payload.p ? `ประจำเดือน ${payload.p}` : 'แผนที่สรุปเส้นทางเข้าพบ';
 
       const zoneSet = new Set();
