@@ -91,6 +91,7 @@
       display: flex; gap: 8px; align-items: flex-start; font-size: 12.5px;
     }
     .stop-item:hover { background: #f8fafc; }
+    .stop-item.rocket-stop { background: #fff7ed; }
     .stop-num {
       width: 22px; height: 22px; border-radius: 50%; color: #fff;
       font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center;
@@ -105,6 +106,12 @@
     }
     .gps-ok   { background: #dcfce7; color: #166534; }
     .gps-warn { background: #fee2e2; color: #991b1b; }
+    .transport-pill {
+      display: inline-block; margin-top: 3px; padding: 1px 6px;
+      border-radius: 10px; font-size: 10.5px; font-weight: 600;
+    }
+    .transport-walk   { background: #d1fae5; color: #065f46; }
+    .transport-rocket { background: #fee2e2; color: #b91c1c; border: 1px solid #fca5a5; font-weight: 700; }
 
     /* กล่องรูปย่อในรายการด้านข้าง */
     .side-photo-row {
@@ -171,14 +178,18 @@
       pointer-events: none;
     }
 
-    /* 🚗 ไอคอนรถ / คนเดิน แบบ GPS Navigation สไตล์ Google Maps */
+    /* 🚶 เดิน / 🚗 รถยนต์ / 🚀 จรวด แบบ GPS Navigation */
     @keyframes navPulseRing {
       0%   { transform: translate(-50%, -50%) scale(0.75); opacity: 0.78; }
-      70%  { transform: translate(-50%, -50%) scale(1.65); opacity: 0; }
-      100% { transform: translate(-50%, -50%) scale(1.65); opacity: 0; }
+      70%  { transform: translate(-50%, -50%) scale(1.7); opacity: 0; }
+      100% { transform: translate(-50%, -50%) scale(1.7); opacity: 0; }
+    }
+    @keyframes rocketFlameFlicker {
+      0%, 100% { transform: scaleY(1); opacity: 1; }
+      50% { transform: scaleY(1.35); opacity: 0.8; }
     }
     .nav-vehicle-wrap {
-      position: relative; width: 48px; height: 48px;
+      position: relative; width: 52px; height: 52px;
       display: flex; align-items: center; justify-content: center;
       pointer-events: none;
     }
@@ -189,6 +200,15 @@
       border: 2px solid rgba(56, 189, 248, 0.85);
       animation: navPulseRing 1.5s ease-out infinite;
     }
+    .nav-pulse-ring.walk-ring {
+      background: rgba(16, 185, 129, 0.34);
+      border-color: rgba(52, 211, 153, 0.92);
+    }
+    .nav-pulse-ring.rocket-ring {
+      background: rgba(239, 68, 68, 0.44);
+      border-color: rgba(251, 146, 60, 0.96);
+      animation-duration: 0.75s;
+    }
     .nav-vehicle-rotator {
       position: relative; z-index: 2;
       width: 44px; height: 44px;
@@ -197,13 +217,23 @@
     }
     .nav-walk-badge {
       position: relative; z-index: 2;
-      width: 34px; height: 34px; border-radius: 50%;
-      background: linear-gradient(135deg, #0284c7, #1d4ed8);
+      width: 36px; height: 36px; border-radius: 50%;
+      background: linear-gradient(135deg, #10b981, #059669);
       border: 2.5px solid #ffffff;
       box-shadow: 0 3px 10px rgba(0,0,0,0.45);
       display: flex; align-items: center; justify-content: center;
-      font-size: 18px;
+      font-size: 19px;
     }
+    .nav-speed-pill {
+      position: absolute; top: -18px; left: 50%; transform: translateX(-50%);
+      background: linear-gradient(135deg, #dc2626, #ea580c);
+      color: #fff; border: 1.5px solid #fde047;
+      border-radius: 10px; padding: 1px 7px;
+      font-family: 'Kanit', sans-serif; font-size: 10.5px; font-weight: 700;
+      white-space: nowrap; box-shadow: 0 2px 8px rgba(220,38,38,0.58);
+      z-index: 5;
+    }
+    .rocket-flame { transform-origin: 24px 36px; animation: rocketFlameFlicker 0.22s infinite; }
 
     .dist-tooltip {
       background: rgba(15,23,42,0.88); color: #fff; border: none;
@@ -223,6 +253,9 @@
       background: #f0fdf4; border: 1px solid #bbf7d0; color: #166534;
       font-size: 11.5px; font-weight: 600; line-height: 1.4;
     }
+    .popup-travel-box.rocket-travel {
+      background: #fef2f2; border-color: #fca5a5; color: #991b1b;
+    }
     .popup-link {
       display: inline-block; margin-top: 6px; padding: 3px 9px; border-radius: 6px;
       background: #e8f0fe; color: #1a73e8; text-decoration: none; font-weight: 600; font-size: 11.5px;
@@ -239,9 +272,17 @@
       max-width: calc(100% - 90px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
       pointer-events: none;
     }
+    .live-area-banner.rocket-alert {
+      background: linear-gradient(135deg, rgba(153,27,27,0.95), rgba(194,65,12,0.95));
+      border-color: #fde047;
+      box-shadow: 0 0 18px rgba(239,68,68,0.65);
+    }
     .live-area-badge {
       background: #0284c7; color: #fff; padding: 1px 8px; border-radius: 12px;
       font-size: 11px; font-weight: 700; flex-shrink: 0;
+    }
+    .live-area-banner.rocket-alert .live-area-badge {
+      background: #facc15; color: #7f1d1d;
     }
 
     /* ปุ่มลอย Re-center (เหมือน Google Maps เวลาเลื่อนจอหนีรถ) */
@@ -281,7 +322,7 @@
       border: 1px solid rgba(148, 163, 184, 0.35);
       border-radius: 14px; padding: 9px 12px;
       box-shadow: 0 8px 26px rgba(0,0,0,0.35);
-      max-width: 1140px; margin: 0 auto;
+      max-width: 1180px; margin: 0 auto;
     }
     .cont-dock-top {
       display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
@@ -301,6 +342,13 @@
     .cont-road-chip {
       background: rgba(16,185,129,0.22); border: 1px solid rgba(52,211,153,0.45);
       color: #a7f3d0; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 600;
+    }
+    .cont-rocket-chip {
+      display: none;
+      background: linear-gradient(135deg, #dc2626, #ea580c);
+      border: 1px solid #fde047; color: #fff;
+      padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 700;
+      box-shadow: 0 0 10px rgba(239,68,68,0.55);
     }
     .cont-controls {
       display: flex; align-items: center; gap: 5px; flex-wrap: wrap;
@@ -341,7 +389,7 @@
     }
     .cont-current-info {
       font-size: 11.5px; color: #bae6fd; font-weight: 500;
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 480px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 520px;
     }
 
     .cont-days-strip {
@@ -431,6 +479,7 @@
           <span id="statRoutes">0 เส้นทาง</span>
           <span id="statStops">0 จุด</span>
           <span id="statPhotos" style="display:none; color:#6d28d9;">📸 0 รูป</span>
+          <span id="statRocketSide" style="display:none; color:#dc2626;">🚀 0</span>
           <span id="statKm">0 กม.</span>
         </div>
       </div>
@@ -465,6 +514,7 @@
           <span class="cont-stat-chip" id="contStatStops">0 จุด</span>
           <span class="cont-stat-chip" id="contStatDist">~0 กม.</span>
           <span class="cont-time-chip" id="contStatTime">⏱️ ขับรถรวม ~0 นาที</span>
+          <span class="cont-rocket-chip" id="contStatRocket">🚀 0 ช่วง</span>
           <span class="cont-road-chip" id="contRoadStatus">🛣️ กำลังจับเส้นถนน...</span>
         </div>
         <div class="cont-controls">
@@ -476,7 +526,7 @@
             <span>วิ</span>
           </label>
           <button class="btn-dock" id="btnContSpeed" onclick="cycleContSpeed()" title="ปรับความเร็วการวิ่งของรถ">⚡ 1x</button>
-          <button class="btn-dock" id="btnVehicleIcon" onclick="toggleVehicleIconStyle()" title="สลับไอคอนรถ / คนเดิน">🚗 รถ</button>
+          <button class="btn-dock btn-dock-active" id="btnVehicleIcon" onclick="toggleVehicleIconStyle()" title="สลับโหมดไอคอน: ออโต้ (เดิน/รถ/จรวด) / รถ / เดิน">🤖 ออโต้</button>
           <button class="btn-dock btn-dock-active" id="btnCameraFollow" onclick="toggleCameraFollow()" title="ล็อกตำแหน่งรถให้อยู่กลางหน้าจอแบบ Google Maps">🎯 ล็อกกล้อง: เปิด</button>
           <button class="btn-dock" id="btnContReset" onclick="resetContHighlight()" title="กลับไปแสดงและเล่นครบทุกวัน">🔄 ดูครบทุกวัน</button>
         </div>
@@ -502,6 +552,18 @@
 </div>
 
 <script>
+  // =========================================================================
+  // ⚙️ เกณฑ์สลับแอนิเมชันอัตโนมัติ (🚶 เดิน / 🚗 รถยนต์ / 🚀 จรวด)
+  // =========================================================================
+  const TRANSPORT_RULES = {
+    WALK_ALWAYS_KM: 0.15,        // ≤ 150 ม. (ตึกติดกัน/รพ.เดิม) -> 🚶 เดินเสมอ
+    WALK_MAX_KM: 0.60,           // ≤ 600 ม. และเวลาห่าง ≥ 3 นาที -> 🚶 เดิน (เกิน 600 ม. เป็นรถ)
+    WALK_MIN_GAP_MIN: 3,
+    ROCKET_MIN_KM: 3.0,          // ระยะ ≥ 3 กม. ขึ้นไปถึงตรวจจับ 🚀 จรวด (กันพิกัดคร่าวๆ ระยะใกล้)
+    ROCKET_MAX_SPEED_KMH: 120,   // ความเร็วเฉลี่ย > 120 กม./ชม. -> 🚀 จรวด
+    ROCKET_OSRM_RATIO: 1.5       // เร็วกว่าเวลาขับจริง OSRM เกิน 1.5 เท่า (เมื่อ OSRM ≥ 15 นาที) -> 🚀 จรวด
+  };
+
   const ROUTE_COLORS = [
     '#1a73e8', '#0f9d58', '#d97706', '#7c3aed', '#db2777',
     '#0891b2', '#ea580c', '#4f46e5', '#059669', '#b91c1c'
@@ -528,6 +590,9 @@
   let routeBoundsMap = {};
   let currentBounds = null;
   let renderGenId = 0;
+
+  // เก็บผลวิเคราะห์ช่วงทางสำหรับป้ายใน Sidebar (key: `${rt.d}_${rt.z}_${s.seq}`)
+  let stopTransportAnalysisMap = {};
 
   // แคชเส้นทางถนนจริง (OSRM) ใน RAM
   const roadLegCache = {};
@@ -562,7 +627,8 @@
   let contPauseResolver = null;
   let contSpeedSteps = [1, 2, 4];
   let contSpeedIdx = 0;
-  let vehicleStyle = 'car';
+  let vehicleStyle = 'auto';   // 'auto' | 'car' | 'walk'
+  let vehicleCurrentSig = '';
   let cameraFollowLock = true;
 
   let vehicleMarker = null;
@@ -659,6 +725,75 @@
     if (h > 0 && m > 0) return `${h} ชม. ${m} นาที`;
     if (h > 0) return `${h} ชม.`;
     return `${m} นาที`;
+  }
+
+  // 🤖 ประเมินพาหนะอัตโนมัติ: 🚶 เดิน | 🚗 รถยนต์ | 🚀 จรวด (ไม่จับจรวดข้ามวัน/ข้ามเขต)
+  function evaluateLegTransport(km, osrmDriveMin, actualGapMin, isCrossDay) {
+    const distKm = Math.max(0, Number(km) || 0);
+    const driveMin = osrmDriveMin > 0 ? osrmDriveMin : estimateDriveMinFromKm(distKm);
+
+    if (isCrossDay) {
+      if (distKm <= TRANSPORT_RULES.WALK_ALWAYS_KM) {
+        return { mode: 'walk', icon: '🚶', label: 'เดิน', speedKmh: 0, pillText: `🚶 พื้นที่เดิม (${Math.round(distKm * 1000)} ม.)`, speedTag: '', reason: 'จุดเริ่มวันใหม่อยู่จุดเดิม' };
+      }
+      return { mode: 'car', icon: '🚗', label: 'รถยนต์ (ข้ามวัน)', speedKmh: 0, pillText: `🚗 ข้ามวัน (${distKm.toFixed(1)} กม.)`, speedTag: '', reason: 'เดินทางข้ามวัน' };
+    }
+
+    // 1) ระยะเดินได้จริง
+    if (distKm <= TRANSPORT_RULES.WALK_ALWAYS_KM) {
+      return {
+        mode: 'walk', icon: '🚶', label: 'เดิน',
+        speedKmh: 0,
+        pillText: `🚶 เดิน (${Math.round(distKm * 1000)} ม.)`,
+        speedTag: '',
+        reason: 'ระยะพื้นที่เดียวกัน/ใกล้มาก'
+      };
+    }
+    if (distKm <= TRANSPORT_RULES.WALK_MAX_KM) {
+      if (actualGapMin === null || actualGapMin === undefined || actualGapMin >= TRANSPORT_RULES.WALK_MIN_GAP_MIN) {
+        return {
+          mode: 'walk', icon: '🚶', label: 'เดิน',
+          speedKmh: (actualGapMin && actualGapMin > 0) ? Math.round((distKm / (actualGapMin / 60)) * 10) / 10 : 4,
+          pillText: `🚶 เดิน (${Math.round(distKm * 1000)} ม.)`,
+          speedTag: '',
+          reason: 'ระยะเดินถึงได้จริง (≤ 600 ม.)'
+        };
+      }
+    }
+
+    // 2) ระยะ ≥ 3 กม. แต่เวลาห่างน้อยผิดปกติ -> 🚀 จรวด!
+    if (distKm >= TRANSPORT_RULES.ROCKET_MIN_KM && actualGapMin !== null && actualGapMin !== undefined) {
+      if (actualGapMin <= 0) {
+        return {
+          mode: 'rocket', icon: '🚀', label: 'จรวด (เร็วผิดปกติ)',
+          speedKmh: 999,
+          pillText: `🚀 ${distKm.toFixed(1)} กม. ใน 0 นาที!`,
+          speedTag: `🚀 0 นาที!`,
+          reason: `ระยะ ${distKm.toFixed(1)} กม. แต่ลงเวลาเท่ากัน (0 นาที)`
+        };
+      }
+      const reqSpeedKmh = Math.round(distKm / (actualGapMin / 60));
+      const tooFastVsOsrm = (driveMin >= 15 && actualGapMin < Math.round(driveMin / TRANSPORT_RULES.ROCKET_OSRM_RATIO));
+      if (reqSpeedKmh > TRANSPORT_RULES.ROCKET_MAX_SPEED_KMH || tooFastVsOsrm) {
+        return {
+          mode: 'rocket', icon: '🚀', label: 'จรวด (เร็วผิดปกติ)',
+          speedKmh: reqSpeedKmh,
+          pillText: `🚀 ${distKm.toFixed(1)} กม. ใน ${actualGapMin} นาที (~${reqSpeedKmh} กม./ชม.!)`,
+          speedTag: `🚀 ~${reqSpeedKmh} กม./ชม.!`,
+          reason: `ขับจริงต้อง ~${formatDurationText(driveMin)} แต่ห่างแค่ ${formatDurationText(actualGapMin)}`
+        };
+      }
+    }
+
+    // 3) ระยะ > 600 ม. ที่เวลาและระยะทางสมเหตุสมผล -> 🚗 รถยนต์
+    const spd = (actualGapMin && actualGapMin > 0) ? Math.round(distKm / (actualGapMin / 60)) : 0;
+    return {
+      mode: 'car', icon: '🚗', label: 'รถยนต์',
+      speedKmh: spd,
+      pillText: `🚗 รถ (${distKm.toFixed(1)} กม.)`,
+      speedTag: '',
+      reason: 'ระยะทางและเวลาสมเหตุสมผล'
+    };
   }
 
   function getPlayButtonIdleLabel() {
@@ -824,26 +959,40 @@
     return `<div class="popup-area-box" data-area-key="${key}">${txt}</div>`;
   }
 
-  function buildPopupTravelHtml(legCacheKey, fallbackKm, isCrossDay, gapMinInDay) {
-    if (!legCacheKey && !(fallbackKm > 0) && !(gapMinInDay > 0)) return '';
-
-    const cachedRoad = legCacheKey ? roadLegCache[legCacheKey] : null;
-    const km = cachedRoad ? cachedRoad.roadKm : (Number(fallbackKm) || 0);
-    const driveMin = cachedRoad ? cachedRoad.driveMin : estimateDriveMinFromKm(km);
+  function renderTravelBoxInnerHtml(km, driveMin, isCachedRoad, isCrossDay, gapMinInDay) {
+    const anal = evaluateLegTransport(km, driveMin, gapMinInDay, isCrossDay);
     const prefix = isCrossDay ? '🛣️ จากจุดท้ายวันก่อน:' : '🛣️ จากจุดก่อนในวัน:';
-    const kmPrefix = cachedRoad ? '' : '~';
+    const kmPrefix = isCachedRoad ? '' : '~';
 
     const line1 = km > 0
       ? `<div>${prefix} <b>${kmPrefix}${km} กม.</b> • ⏱️ ขับรถประมาณ <b>${formatDurationText(driveMin)}</b></div>`
-      : (isCrossDay ? '' : `<div>🛣️ พื้นที่เดิมจากจุดก่อนหน้า</div>`);
+      : (isCrossDay ? '' : `<div>🚶 พื้นที่เดิมจากจุดก่อนหน้า</div>`);
 
     const line2 = (!isCrossDay && gapMinInDay !== null && gapMinInDay !== undefined && gapMinInDay >= 0)
       ? `<div style="color:#475569; font-weight:500; font-size:11px;">🕒 ห่างเวลาเช็กอินจุดก่อน: +${formatDurationText(gapMinInDay)}</div>`
       : '';
 
-    if (!line1 && !line2) return '';
+    const line3 = anal.mode === 'rocket'
+      ? `<div style="color:#b91c1c; font-weight:700; margin-top:2px;">🚀 ${esc(anal.pillText)} (${esc(anal.reason)})</div>`
+      : (anal.mode === 'walk' && !isCrossDay
+        ? `<div style="color:#047857; font-weight:600; font-size:11px; margin-top:1px;">${esc(anal.pillText)}</div>`
+        : '');
+
+    return { html: line1 + line2 + line3, isRocket: anal.mode === 'rocket' };
+  }
+
+  function buildPopupTravelHtml(legCacheKey, fallbackKm, isCrossDay, gapMinInDay) {
+    if (!legCacheKey && !(fallbackKm > 0) && !(gapMinInDay >= 0)) return '';
+
+    const cachedRoad = legCacheKey ? roadLegCache[legCacheKey] : null;
+    const km = cachedRoad ? cachedRoad.roadKm : (Number(fallbackKm) || 0);
+    const driveMin = cachedRoad ? cachedRoad.driveMin : estimateDriveMinFromKm(km);
+    const built = renderTravelBoxInnerHtml(km, driveMin, !!cachedRoad, isCrossDay, gapMinInDay);
+
+    if (!built.html) return '';
+    const extraCls = built.isRocket ? ' rocket-travel' : '';
     const attrKey = legCacheKey ? ` data-leg-key="${esc(legCacheKey)}" data-leg-cross="${isCrossDay ? '1' : '0'}" data-leg-gap="${gapMinInDay !== null && gapMinInDay !== undefined ? gapMinInDay : ''}"` : '';
-    return `<div class="popup-travel-box"${attrKey}>${line1}${line2}</div>`;
+    return `<div class="popup-travel-box${extraCls}"${attrKey}>${built.html}</div>`;
   }
 
   function refreshPopupTravelElements(legCacheKey, roadInfo) {
@@ -853,19 +1002,14 @@
       const isCross = el.getAttribute('data-leg-cross') === '1';
       const gapRaw = el.getAttribute('data-leg-gap');
       const gapMin = (gapRaw !== null && gapRaw !== '') ? parseInt(gapRaw, 10) : null;
-      const prefix = isCross ? '🛣️ จากจุดท้ายวันก่อน:' : '🛣️ จากจุดก่อนในวัน:';
-      const line1 = roadInfo.roadKm > 0
-        ? `<div>${prefix} <b>${roadInfo.roadKm} กม.</b> • ⏱️ ขับรถประมาณ <b>${formatDurationText(roadInfo.driveMin)}</b></div>`
-        : (isCross ? '' : `<div>🛣️ พื้นที่เดิมจากจุดก่อนหน้า</div>`);
-      const line2 = (!isCross && gapMin !== null && !isNaN(gapMin) && gapMin >= 0)
-        ? `<div style="color:#475569; font-weight:500; font-size:11px;">🕒 ห่างเวลาเช็กอินจุดก่อน: +${formatDurationText(gapMin)}</div>`
-        : '';
-      el.innerHTML = line1 + line2;
+      const built = renderTravelBoxInnerHtml(roadInfo.roadKm, roadInfo.driveMin, true, isCross, gapMin);
+      el.innerHTML = built.html;
+      el.classList.toggle('rocket-travel', built.isRocket);
     });
   }
 
   // =========================================================================
-  // 🛣️ ระบบวาดเส้นถนนจริง (OSRM Driving API + On-Demand Single Leg Fetch)
+  // 🛣️ ระบบวาดเส้นถนนจริง (OSRM Driving API + ประเมิน 🚶/🚗/🚀 รายช่วง)
   // =========================================================================
   function addArrowOnCoords(coords, color, targetLayer, isBridge) {
     if (!coords || coords.length < 2) return null;
@@ -899,7 +1043,7 @@
 
     const straightKm = haversineKm(pt1[0], pt1[1], pt2[0], pt2[1]);
     if (straightKm < 0.08) {
-      return { coords: [pt1, pt2], roadKm: 0, driveMin: 0 };
+      return { coords: [pt1, pt2], roadKm: Math.round(straightKm * 100) / 100, driveMin: 0 };
     }
 
     try {
@@ -933,20 +1077,48 @@
     };
   }
 
+  function styleTaskLineByAnalysis(task) {
+    if (!task || !task.lineLayer || task.isBridge) return;
+    const isRocket = !!(task.analysis && task.analysis.mode === 'rocket');
+    if (isRocket && !task.isDimmed) {
+      task.lineLayer.setStyle({
+        color: '#ef4444',
+        weight: 5.5,
+        opacity: 0.96,
+        dashArray: '10, 7'
+      });
+    } else {
+      task.lineLayer.setStyle({
+        color: task.color,
+        weight: task.isDimmed ? 2.5 : (continuousMode ? 4.5 : 3.8),
+        opacity: task.isDimmed ? 0.16 : (continuousMode ? 0.9 : 0.85),
+        dashArray: null
+      });
+    }
+  }
+
   function applyRoadGeometryToTask(task, roadInfo) {
     if (!roadInfo || !roadInfo.coords || roadInfo.coords.length < 2) return;
+    task.resolvedRoadKm = roadInfo.roadKm;
+    task.resolvedDriveMin = roadInfo.driveMin;
+    task.analysis = evaluateLegTransport(roadInfo.roadKm, roadInfo.driveMin, task.gapMin, task.isBridge);
+
+    if (task.toStopKey && !task.isBridge) {
+      stopTransportAnalysisMap[task.toStopKey] = task.analysis;
+    }
+
     if (task.lineLayer) {
       task.lineLayer.setLatLngs(roadInfo.coords);
+      styleTaskLineByAnalysis(task);
       if (task.buildTooltip) {
-        task.lineLayer.setTooltipContent(task.buildTooltip(roadInfo.roadKm, roadInfo.driveMin, true));
+        task.lineLayer.setTooltipContent(task.buildTooltip(roadInfo.roadKm, roadInfo.driveMin, true, task.analysis));
       }
     }
     if (task.showArrow) {
       if (task.arrowMarker) contArrowLayer.removeLayer(task.arrowMarker);
-      task.arrowMarker = addArrowOnCoords(roadInfo.coords, task.color, contArrowLayer, task.isBridge);
+      const arrowCol = (!task.isBridge && task.analysis && task.analysis.mode === 'rocket') ? '#ef4444' : task.color;
+      task.arrowMarker = addArrowOnCoords(roadInfo.coords, arrowCol, contArrowLayer, task.isBridge);
     }
-    task.resolvedRoadKm = roadInfo.roadKm;
-    task.resolvedDriveMin = roadInfo.driveMin;
     refreshPopupTravelElements(task.cacheKey, roadInfo);
   }
 
@@ -957,6 +1129,39 @@
         statusEl.textContent = '🛣️ เส้นถนนจริง (OSRM)';
       } else {
         statusEl.textContent = `🛣️ กำลังจับเส้นถนน (${doneBatches}/${totalBatches})...`;
+      }
+    }
+
+    // นับจำนวนช่วง 🚀 จรวด (เร็วผิดปกติ)
+    let rocketCount = 0;
+    legTasks.forEach(t => {
+      if (t.isBridge) return;
+      if (continuousMode && focusedContDay && t.date !== focusedContDay) return;
+      const anal = t.analysis || evaluateLegTransport(
+        (t.resolvedRoadKm !== undefined ? t.resolvedRoadKm : t.estKm),
+        (t.resolvedDriveMin !== undefined ? t.resolvedDriveMin : 0),
+        t.gapMin,
+        false
+      );
+      if (anal && anal.mode === 'rocket') rocketCount++;
+    });
+
+    const rocketChip = document.getElementById('contStatRocket');
+    if (rocketChip) {
+      if (rocketCount > 0) {
+        rocketChip.textContent = `🚀 เร็วผิดปกติ ${rocketCount} ช่วง`;
+        rocketChip.style.display = 'inline-block';
+      } else {
+        rocketChip.style.display = 'none';
+      }
+    }
+    const sideRocket = document.getElementById('statRocketSide');
+    if (sideRocket) {
+      if (rocketCount > 0) {
+        sideRocket.textContent = `🚀 ${rocketCount}`;
+        sideRocket.style.display = 'inline';
+      } else {
+        sideRocket.style.display = 'none';
       }
     }
 
@@ -1015,6 +1220,7 @@
 
     if (uncached.length === 0) {
       updateContinuousRoadStats(legTasks, 1, 1);
+      renderSidebarOnly();
       return;
     }
 
@@ -1098,21 +1304,44 @@
     };
 
     await Promise.all([worker(), worker()]);
+    if (myGenId === renderGenId) {
+      renderSidebarOnly();
+    }
   }
-
   // =========================================================================
-  // 🚗 ระบบแอนิเมชันรถวิ่ง / คนเดิน + เส้นลากตามหลัง + กล้องล็อกกลางจอแบบ Google Maps
+  // 🚶 / 🚗 / 🚀 ระบบแอนิเมชันวิ่งตามถนนจริง + เส้นลาก + กล้องล็อกกลางจอ
   // =========================================================================
-  function buildVehicleMarkerHtml(styleMode, deg) {
+  function buildVehicleMarkerHtml(styleMode, deg, speedTag) {
     if (styleMode === 'walk') {
       return `<div class="nav-vehicle-wrap">
-        <div class="nav-pulse-ring"></div>
+        <div class="nav-pulse-ring walk-ring"></div>
         <div class="nav-walk-badge">🚶</div>
+      </div>`;
+    }
+    if (styleMode === 'rocket') {
+      const badgeHtml = speedTag ? `<div class="nav-speed-pill">${esc(speedTag)}</div>` : '';
+      return `<div class="nav-vehicle-wrap">
+        ${badgeHtml}
+        <div class="nav-pulse-ring rocket-ring"></div>
+        <div class="nav-vehicle-rotator" id="navVehicleRotator" style="transform:rotate(${(deg || 0).toFixed(1)}deg);">
+          <svg width="46" height="46" viewBox="0 0 48 48" style="filter:drop-shadow(0 3px 8px rgba(220,38,38,0.65));">
+            <g class="rocket-flame">
+              <path d="M20 35 L24 47 L28 35 Z" fill="#f97316"/>
+              <path d="M21.8 35 L24 43 L26.2 35 Z" fill="#fef08a"/>
+            </g>
+            <path d="M16 28 L9 36 L17 34 Z" fill="#dc2626" stroke="#fff" stroke-width="1.4"/>
+            <path d="M32 28 L39 36 L31 34 Z" fill="#dc2626" stroke="#fff" stroke-width="1.4"/>
+            <path d="M24 3 C18 11 16 20 17 34 L31 34 C32 20 30 11 24 3 Z" fill="#f8fafc" stroke="#dc2626" stroke-width="2.2"/>
+            <path d="M24 3 C21 7 19.5 11 19 14 L29 14 C28.5 11 27 7 24 3 Z" fill="#ef4444"/>
+            <circle cx="24" cy="21" r="4" fill="#38bdf8" stroke="#1e3a8a" stroke-width="1.8"/>
+            <rect x="19" y="33" width="10" height="3.5" rx="1.5" fill="#475569"/>
+          </svg>
+        </div>
       </div>`;
     }
     return `<div class="nav-vehicle-wrap">
       <div class="nav-pulse-ring"></div>
-      <div class="nav-vehicle-rotator" id="navVehicleRotator" style="transform:rotate(${deg.toFixed(1)}deg);">
+      <div class="nav-vehicle-rotator" id="navVehicleRotator" style="transform:rotate(${(deg || 0).toFixed(1)}deg);">
         <svg width="42" height="42" viewBox="0 0 48 48" style="filter:drop-shadow(0 3px 6px rgba(0,0,0,0.5));">
           <path d="M24 2 L35 16 L13 16 Z" fill="rgba(56,189,248,0.45)"/>
           <rect x="14" y="10" width="20" height="30" rx="7" fill="#2563eb" stroke="#ffffff" stroke-width="2.5"/>
@@ -1128,19 +1357,23 @@
     </div>`;
   }
 
-  function ensureVehicleMarker(latlng, deg) {
-    if (!vehicleMarker) {
+  function ensureVehicleMarker(latlng, deg, modeOverride, speedTag) {
+    const resolvedMode = modeOverride || (vehicleStyle === 'auto' ? 'car' : vehicleStyle);
+    const sig = resolvedMode + '|' + (speedTag || '');
+    if (!vehicleMarker || vehicleCurrentSig !== sig) {
+      if (vehicleMarker && animLayer) animLayer.removeLayer(vehicleMarker);
       const icon = L.divIcon({
         className: '',
-        html: buildVehicleMarkerHtml(vehicleStyle, deg || 0),
-        iconSize: [48, 48],
-        iconAnchor: [24, 24]
+        html: buildVehicleMarkerHtml(resolvedMode, deg || 0, speedTag),
+        iconSize: [52, 52],
+        iconAnchor: [26, 26]
       });
       vehicleMarker = L.marker(latlng, { icon: icon, zIndexOffset: 2000, interactive: false }).addTo(animLayer);
+      vehicleCurrentSig = sig;
     } else {
       vehicleMarker.setLatLng(latlng);
       const rot = document.getElementById('navVehicleRotator');
-      if (rot && vehicleStyle === 'car') {
+      if (rot && (resolvedMode === 'car' || resolvedMode === 'rocket')) {
         rot.style.transform = `rotate(${(deg || 0).toFixed(1)}deg)`;
       }
     }
@@ -1149,6 +1382,7 @@
   function clearAnimVisuals() {
     if (animLayer) animLayer.clearLayers();
     vehicleMarker = null;
+    vehicleCurrentSig = '';
     activeTrailGlow = null;
     activeTrailCore = null;
     completedTrails = [];
@@ -1156,13 +1390,20 @@
   }
 
   function toggleVehicleIconStyle() {
-    vehicleStyle = (vehicleStyle === 'car') ? 'walk' : 'car';
-    document.getElementById('btnVehicleIcon').textContent = (vehicleStyle === 'car') ? '🚗 รถ' : '🚶 คนเดิน';
+    const order = ['auto', 'car', 'walk'];
+    vehicleStyle = order[(order.indexOf(vehicleStyle) + 1) % order.length];
+    const btn = document.getElementById('btnVehicleIcon');
+    const labels = { auto: '🤖 ออโต้', car: '🚗 รถ', walk: '🚶 เดิน' };
+    btn.textContent = labels[vehicleStyle];
+    btn.classList.toggle('btn-dock-active', vehicleStyle === 'auto');
+
+    if (vehicleStyle === 'auto') {
+      showMiniToast('🤖 โหมดออโต้: ใกล้≤600ม. 🚶 เดิน | ปกติ 🚗 รถ | เร็วเกินจริง 🚀 จรวด');
+    }
+
     if (vehicleMarker) {
       const pos = vehicleMarker.getLatLng();
-      animLayer.removeLayer(vehicleMarker);
-      vehicleMarker = null;
-      ensureVehicleMarker(pos, 0);
+      ensureVehicleMarker(pos, 0, vehicleStyle === 'auto' ? 'car' : vehicleStyle, '');
     }
   }
 
@@ -1254,44 +1495,65 @@
       const pathObj = buildCumulativePath(coords);
       const dispKm = (roadInfo && roadInfo.roadKm > 0) ? roadInfo.roadKm : Math.round(pathObj.totalKm * 10) / 10;
       const dispMin = (roadInfo && roadInfo.driveMin > 0) ? roadInfo.driveMin : estimateDriveMinFromKm(dispKm);
-      const timeTag = dispMin > 0 ? ` • ⏱️ ~${formatDurationText(dispMin)}` : '';
+      const isCrossDay = (fromStep.date !== toStep.date);
 
-      if (pathObj.totalKm < 0.08) {
-        ensureVehicleMarker(toStep.latlng, 0);
-        resolve(true);
+      let actualGapMin = null;
+      if (!isCrossDay) {
+        const m1 = timeStrToMins(fromStep.time);
+        const m2 = timeStrToMins(toStep.time);
+        if (m1 !== null && m2 !== null) actualGapMin = m2 - m1;
+      }
+
+      const legAnalysis = evaluateLegTransport(dispKm, dispMin, actualGapMin, isCrossDay);
+      const activeMode = (vehicleStyle === 'auto') ? legAnalysis.mode : vehicleStyle;
+      const isRocket = (activeMode === 'rocket');
+      const speedTag = isRocket ? (legAnalysis.speedTag || '🚀 เร็วผิดปกติ!') : '';
+
+      if (pathObj.totalKm < 0.04) {
+        ensureVehicleMarker(toStep.latlng, 0, activeMode, speedTag);
+        resolve({ ok: true, mode: activeMode, analysis: legAnalysis });
         return;
       }
 
       const speedMul = contSpeedSteps[contSpeedIdx];
-      const durationMs = Math.round(
-        Math.min(6200, Math.max(1300, 1150 + Math.sqrt(pathObj.totalKm) * 430)) / speedMul
-      );
+      const baseMs = isRocket
+        ? Math.min(2700, Math.max(950, 880 + Math.sqrt(pathObj.totalKm) * 195))
+        : (activeMode === 'walk'
+          ? 1450
+          : Math.min(6200, Math.max(1300, 1150 + Math.sqrt(pathObj.totalKm) * 430)));
+      const durationMs = Math.round(baseMs / speedMul);
 
       map.closePopup();
 
-      const isCrossDay = (fromStep.date !== toStep.date);
+      const glowColor = isRocket ? '#fef08a' : '#ffffff';
+      const coreColor = isRocket ? '#ef4444' : (activeMode === 'walk' ? '#10b981' : toStep.color);
+      const trailDash = isRocket ? '12, 6' : (isCrossDay ? '10, 8' : (activeMode === 'walk' ? '4, 6' : null));
+
       activeTrailGlow = L.polyline([coords[0]], {
-        color: '#ffffff',
-        weight: 9,
-        opacity: 0.72,
+        color: glowColor,
+        weight: isRocket ? 10 : 9,
+        opacity: isRocket ? 0.85 : 0.72,
         lineCap: 'round',
         lineJoin: 'round',
-        dashArray: isCrossDay ? '10, 8' : null
+        dashArray: trailDash
       }).addTo(animLayer);
 
       activeTrailCore = L.polyline([coords[0]], {
-        color: toStep.color,
-        weight: 5,
+        color: coreColor,
+        weight: isRocket ? 5.5 : 5,
         opacity: 0.98,
         lineCap: 'round',
         lineJoin: 'round',
-        dashArray: isCrossDay ? '10, 8' : null
+        dashArray: trailDash
       }).addTo(animLayer);
 
-      const moveIcon = vehicleStyle === 'walk' ? '🚶' : '🚗';
+      const moveIcon = activeMode === 'rocket' ? '🚀' : (activeMode === 'walk' ? '🚶' : '🚗');
       const legLabel = isCrossDay
         ? `ข้ามวัน ${fromStep.shortDate} ➔ ${toStep.shortDate}`
         : `ว.${toStep.dayNo} (${toStep.shortDate})`;
+      const timeTag = isRocket
+        ? ` • ${legAnalysis.reason}`
+        : (dispMin > 0 ? ` • ⏱️ ~${formatDurationText(dispMin)}` : '');
 
       fetchReverseGeocodeThai(toStep.lat, toStep.lng);
 
@@ -1303,19 +1565,19 @@
 
       function frame(now) {
         if (!isContPlaying || mySessionId !== playSessionId) {
-          resolve(false);
+          resolve({ ok: false, mode: activeMode, analysis: legAnalysis });
           return;
         }
         const elapsed = now - startTime;
         const rawT = Math.min(1, elapsed / durationMs);
-        const easedT = rawT < 0.5
-          ? 2 * rawT * rawT
-          : 1 - Math.pow(-2 * rawT + 2, 2) / 2;
+        const easedT = isRocket
+          ? (1 - Math.pow(1 - rawT, 3))
+          : (rawT < 0.5 ? 2 * rawT * rawT : 1 - Math.pow(-2 * rawT + 2, 2) / 2);
 
         const targetKm = pathObj.totalKm * easedT;
         const sample = samplePointAlongPath(pathObj, targetKm);
 
-        ensureVehicleMarker(sample.pt, sample.deg);
+        ensureVehicleMarker(sample.pt, sample.deg, activeMode, speedTag);
         if (activeTrailGlow) activeTrailGlow.setLatLngs(sample.traced);
         if (activeTrailCore) activeTrailCore.setLatLngs(sample.traced);
 
@@ -1326,10 +1588,11 @@
         const drivenKm = (dispKm * easedT).toFixed(1);
         showLiveAreaBanner(
           `${moveIcon} ${legLabel}`,
-          `${fromStep.name} ➔ ${toStep.name} (${drivenKm}/${dispKm} กม.${timeTag})`
+          `${fromStep.name} ➔ ${toStep.name} (${drivenKm}/${dispKm} กม.${timeTag})`,
+          isRocket
         );
         document.getElementById('contCurrentInfo').textContent =
-          `${moveIcon} กำลังเดินทางไปจุดที่ ${toStep.seq}: ${toStep.name} (${drivenKm}/${dispKm} กม.${timeTag})`;
+          `${moveIcon} ${isRocket ? 'เร็วผิดปกติ!' : 'กำลังเดินทางไปจุดที่ ' + toStep.seq}: ${toStep.name} (${drivenKm}/${dispKm} กม.${timeTag})`;
 
         if (rawT < 1) {
           contRafId = requestAnimationFrame(frame);
@@ -1338,8 +1601,8 @@
           if (activeTrailCore) completedTrails.push(activeTrailCore);
           activeTrailGlow = null;
           activeTrailCore = null;
-          ensureVehicleMarker(toStep.latlng, sample.deg);
-          resolve(true);
+          ensureVehicleMarker(toStep.latlng, sample.deg, activeMode, speedTag);
+          resolve({ ok: true, mode: activeMode, analysis: legAnalysis });
         }
       }
 
@@ -1388,7 +1651,7 @@
     }
     if (!isContPlaying) {
       const nextIdx = (contPlayIdx < 0) ? 0 : Math.min(contActivePlaySteps.length - 1, contPlayIdx + 1);
-      arriveAtContStep(nextIdx, false);
+      arriveAtContStep(nextIdx, false, null);
     }
   }
 
@@ -1397,7 +1660,7 @@
     if (!steps || steps.length === 0) return;
     let idx = startIdx;
 
-    arriveAtContStep(idx, true);
+    arriveAtContStep(idx, true, null);
     if (!(await waitDwellPause(getDwellMs(), mySessionId, steps[idx]))) return;
 
     while (idx + 1 < steps.length) {
@@ -1408,7 +1671,7 @@
 
       if (fromStep.zone !== toStep.zone) {
         idx++;
-        arriveAtContStep(idx, true);
+        arriveAtContStep(idx, true, null);
         if (!(await waitDwellPause(getDwellMs(), mySessionId, steps[idx]))) return;
         continue;
       }
@@ -1416,11 +1679,11 @@
       const roadInfo = await ensureSingleRoadLeg(fromStep.rawPt, toStep.rawPt);
       if (!isContPlaying || mySessionId !== playSessionId) return;
 
-      const okDrive = await animateDriveAlongRoad(fromStep, toStep, roadInfo, mySessionId);
-      if (!okDrive || !isContPlaying || mySessionId !== playSessionId) return;
+      const driveRes = await animateDriveAlongRoad(fromStep, toStep, roadInfo, mySessionId);
+      if (!driveRes || !driveRes.ok || !isContPlaying || mySessionId !== playSessionId) return;
 
       idx++;
-      arriveAtContStep(idx, true);
+      arriveAtContStep(idx, true, driveRes);
 
       if (!(await waitDwellPause(getDwellMs(), mySessionId, steps[idx]))) return;
     }
@@ -1434,7 +1697,7 @@
     }
   }
 
-  function arriveAtContStep(idx, lockCenter) {
+  function arriveAtContStep(idx, lockCenter, arrivalInfo) {
     const steps = contActivePlaySteps;
     if (!steps || steps.length === 0) return;
     const clamped = Math.max(0, Math.min(idx, steps.length - 1));
@@ -1444,7 +1707,11 @@
     document.getElementById('contSlider').value = clamped;
     document.getElementById('contStepCounter').textContent = `${clamped + 1} / ${steps.length}`;
 
-    ensureVehicleMarker(st.latlng, 0);
+    const arrivedMode = (arrivalInfo && arrivalInfo.mode) ? arrivalInfo.mode : (vehicleStyle === 'auto' ? 'car' : vehicleStyle);
+    const isRocket = (arrivedMode === 'rocket');
+    const arrivedTag = (isRocket && arrivalInfo && arrivalInfo.analysis) ? arrivalInfo.analysis.speedTag : '';
+
+    ensureVehicleMarker(st.latlng, 0, arrivedMode, arrivedTag);
     clearActiveContPin();
     const pinEl = document.getElementById(`cont-pin-${st.idx}`);
     if (pinEl) pinEl.classList.add('cont-pin-active');
@@ -1462,20 +1729,21 @@
 
     const aKey = makeAreaCacheKey(st.lat, st.lng);
     const cachedArea = areaCache[aKey];
-    const stepTag = `ว.${st.dayNo} (${st.shortDate}) จุด ${st.seq}`;
+    const stepTag = `${isRocket ? '🚀 ' : ''}ว.${st.dayNo} (${st.shortDate}) จุด ${st.seq}`;
+    const rocketSuffix = (isRocket && arrivalInfo && arrivalInfo.analysis) ? ` • ${arrivalInfo.analysis.pillText}` : '';
 
     if (cachedArea) {
-      document.getElementById('contCurrentInfo').textContent = `ว.${st.dayNo} (${st.date} ${st.time}) • ${cachedArea.full} • ${st.name}`;
-      showLiveAreaBanner(stepTag, `${cachedArea.full} — ${st.name}`);
+      document.getElementById('contCurrentInfo').textContent = `ว.${st.dayNo} (${st.date} ${st.time}) • ${cachedArea.full} • ${st.name}${rocketSuffix}`;
+      showLiveAreaBanner(stepTag, `${cachedArea.full} — ${st.name}${rocketSuffix}`, isRocket);
     } else {
-      document.getElementById('contCurrentInfo').textContent = `ว.${st.dayNo} (${st.date} ${st.time}) • ${st.zone} • ${st.name}`;
-      showLiveAreaBanner(stepTag, `⏳ กำลังระบุ ต./อ./จ. — ${st.name}`);
+      document.getElementById('contCurrentInfo').textContent = `ว.${st.dayNo} (${st.date} ${st.time}) • ${st.zone} • ${st.name}${rocketSuffix}`;
+      showLiveAreaBanner(stepTag, `⏳ กำลังระบุ ต./อ./จ. — ${st.name}${rocketSuffix}`, isRocket);
     }
 
     resolveAndFillArea(st.lat, st.lng, areaObj => {
       if (contPlayIdx === clamped && contActivePlaySteps[clamped] === st) {
-        document.getElementById('contCurrentInfo').textContent = `ว.${st.dayNo} (${st.date} ${st.time}) • ${areaObj.full} • ${st.name}`;
-        document.getElementById('liveAreaText').textContent = `${areaObj.full} — ${st.name}`;
+        document.getElementById('contCurrentInfo').textContent = `ว.${st.dayNo} (${st.date} ${st.time}) • ${areaObj.full} • ${st.name}${rocketSuffix}`;
+        document.getElementById('liveAreaText').textContent = `${areaObj.full} — ${st.name}${rocketSuffix}`;
       }
     });
   }
@@ -1483,7 +1751,7 @@
   function onContSliderInput(val) {
     stopContPlayback(false);
     clearAnimVisuals();
-    arriveAtContStep(parseInt(val, 10) || 0, false);
+    arriveAtContStep(parseInt(val, 10) || 0, false, null);
   }
 
   function cycleContSpeed() {
@@ -1730,14 +1998,18 @@
 
   function hideLiveAreaBanner() {
     const b = document.getElementById('liveAreaBanner');
-    if (b) b.style.display = 'none';
+    if (b) {
+      b.style.display = 'none';
+      b.classList.remove('rocket-alert');
+    }
   }
 
-  function showLiveAreaBanner(stepLabel, areaText) {
+  function showLiveAreaBanner(stepLabel, areaText, isRocket) {
     const b = document.getElementById('liveAreaBanner');
     if (!b) return;
     document.getElementById('liveAreaStepBadge').textContent = stepLabel;
     document.getElementById('liveAreaText').textContent = areaText;
+    b.classList.toggle('rocket-alert', !!isRocket);
     b.style.display = 'flex';
   }
 
@@ -1850,6 +2122,16 @@
 
       rt.stops.forEach(s => {
         const key = `${rt.d}_${rt.z}_${s.seq}`;
+        const anal = stopTransportAnalysisMap[key] || null;
+        const isRocketStop = !!(anal && anal.mode === 'rocket');
+
+        let transportPillHtml = '';
+        if (anal && anal.mode === 'rocket') {
+          transportPillHtml = `<div class="transport-pill transport-rocket" title="${esc(anal.reason)}">${esc(anal.pillText)}</div>`;
+        } else if (anal && anal.mode === 'walk') {
+          transportPillHtml = `<div class="transport-pill transport-walk">${esc(anal.pillText)}</div>`;
+        }
+
         let gpsPillHtml = '';
         if (showRepGps && s.aLat !== null && s.aLng !== null) {
           const isOk = (s.aFlag || '').includes('ตรงจุด');
@@ -1876,12 +2158,13 @@
           `;
         }
 
-        html += `<div class="stop-item" onclick="focusStop('${escJsArg(key)}')">
-          <div class="stop-num" style="background:${color};">${s.seq}</div>
+        html += `<div class="stop-item${isRocketStop ? ' rocket-stop' : ''}" onclick="focusStop('${escJsArg(key)}')">
+          <div class="stop-num" style="background:${isRocketStop ? '#dc2626' : color};">${s.seq}</div>
           <div class="stop-body">
             <div class="stop-name">${esc(s.time)} ${esc(s.name)}</div>
             <div class="stop-meta">${s.code ? '[' + esc(s.code) + '] ' : ''}${esc(s.status || '-')}</div>
             ${s.drug ? `<div class="stop-meta" style="color:#1e40af;">💊 ${esc(s.drug)}</div>` : ''}
+            ${transportPillHtml}
             ${gpsPillHtml}
             ${sidePhotoHtml}
           </div>
@@ -2032,7 +2315,7 @@
             if (!isFirstValidInDay && prevStopInDay) {
               prevLegCacheKey = makeLegCacheKey(prevStopInDay.rawPt, rawPt);
               const dStraight = haversineKm(prevStopInDay.rawPt[0], prevStopInDay.rawPt[1], rawPt[0], rawPt[1]);
-              prevFallbackKm = s.legKm > 0 ? s.legKm : (dStraight < 0.3 ? 0 : Math.round(dStraight * 1.3 * 10) / 10);
+              prevFallbackKm = s.legKm > 0 ? s.legKm : (dStraight < 0.15 ? Math.round(dStraight * 100) / 100 : Math.round(dStraight * 1.3 * 10) / 10);
               prevIsCrossDay = false;
               const mPrev = timeStrToMins(prevStopInDay.time);
               const mCur  = timeStrToMins(s.time);
@@ -2046,7 +2329,7 @@
               prevIsCrossDay = true;
             }
 
-            dayPts.push({ pt: rawPt, stop: s });
+            dayPts.push({ pt: rawPt, stop: s, key: key });
             if (!firstPtOfThisDay) firstPtOfThisDay = rawPt;
             lastPtOfThisDay = rawPt;
             prevStopInDay = { rawPt: rawPt, time: s.time };
@@ -2105,7 +2388,7 @@
               }
               resolveAndFillArea(s.lat, s.lng, areaObj => {
                 if (continuousMode && !isContPlaying) {
-                  showLiveAreaBanner(`ว.${dayNo} (${shortD}) จุดที่ ${s.seq}`, `${areaObj.full} — ${s.name}`);
+                  showLiveAreaBanner(`ว.${dayNo} (${shortD}) จุดที่ ${s.seq}`, `${areaObj.full} — ${s.name}`, false);
                 }
               });
             });
@@ -2134,7 +2417,7 @@
           addRepGpsMarker(rt, s, photoCap);
         });
 
-        // เส้นเชื่อมข้ามวัน (เส้นประวิ่งตามถนนจริง + ลูกศร)
+        // เส้นเชื่อมข้ามวัน (ไม่นับเป็นจรวด)
         if (prevDayLastPt && firstPtOfThisDay) {
           const gapDays = calcGapDays(prevDayDate, rt.d);
           const rawDist = haversineKm(prevDayLastPt[0], prevDayLastPt[1], firstPtOfThisDay[0], firstPtOfThisDay[1]);
@@ -2170,47 +2453,63 @@
             isDimmed: !!focusedContDay,
             showArrow: showBridgeArrow,
             estKm: estBridgeKm,
+            gapMin: null,
+            analysis: evaluateLegTransport(estBridgeKm, 0, null, true),
             lineLayer: line,
             arrowMarker: arrowM,
             buildTooltip: buildBridgeTooltip
           });
         }
 
-        // เส้นเชื่อมภายในวันทีละช่วง (เส้นทึบวิ่งตามถนนจริง + ลูกศรทิศทาง)
+        // เส้นเชื่อมภายในวันทีละช่วง (ประเมิน 🚶 / 🚗 / 🚀 และไฮไลต์ช่วงจรวดด้วยเส้นประสีแดง)
         for (let p = 0; p < dayPts.length - 1; p++) {
           const pA = dayPts[p].pt;
           const pB = dayPts[p + 1].pt;
           const stopA = dayPts[p].stop;
           const stopB = dayPts[p + 1].stop;
+          const toKey = dayPts[p + 1].key;
           const rawDist = haversineKm(pA[0], pA[1], pB[0], pB[1]);
-          const estLegKm = rawDist < 0.3 ? 0 : Math.round(rawDist * 1.3 * 10) / 10;
+          const estLegKm = rawDist < 0.15 ? Math.round(rawDist * 100) / 100 : Math.round(rawDist * 1.3 * 10) / 10;
 
-          const buildDayTooltip = (km, mins, isRoad) => {
+          const mA = timeStrToMins(stopA.time);
+          const mB = timeStrToMins(stopB.time);
+          const gapMin = (mA !== null && mB !== null && mB >= mA) ? (mB - mA) : null;
+          const initAnal = evaluateLegTransport(estLegKm, 0, gapMin, false);
+          stopTransportAnalysisMap[toKey] = initAnal;
+
+          const buildDayTooltip = (km, mins, isRoad, analObj) => {
+            const a = analObj || evaluateLegTransport(km, mins, gapMin, false);
             const roadTag = isRoad ? '🛣️ ถนนจริง' : '~ประมาณ';
             const dMin = mins > 0 ? mins : estimateDriveMinFromKm(km);
             const timeTag = dMin > 0 ? ` • ⏱️ ~${formatDurationText(dMin)}` : '';
-            return `📅 ${zoneName} (${rt.d}): จุด ${stopA.seq} ➔ ${stopB.seq} • ${roadTag} ${km} กม.${timeTag}`;
+            const extra = (a && a.mode === 'rocket') ? ` • ${a.pillText}` : '';
+            return `${a.icon} ${zoneName} (${rt.d}): จุด ${stopA.seq} ➔ ${stopB.seq} • ${roadTag} ${km} กม.${timeTag}${extra}`;
           };
 
+          const isInitRocket = (!isDimmed && initAnal.mode === 'rocket');
           const segLine = L.polyline([pA, pB], {
-            color: dayColor,
-            weight: isDimmed ? 2.5 : 4.5,
-            opacity: isDimmed ? 0.16 : 0.9
+            color: isInitRocket ? '#ef4444' : dayColor,
+            weight: isDimmed ? 2.5 : (isInitRocket ? 5.5 : 4.5),
+            opacity: isDimmed ? 0.16 : (isInitRocket ? 0.96 : 0.9),
+            dashArray: isInitRocket ? '10, 7' : null
           }).addTo(linesLayer);
-          segLine.bindTooltip(buildDayTooltip(estLegKm, 0, false), { sticky: true, className: 'dist-tooltip' });
+          segLine.bindTooltip(buildDayTooltip(estLegKm, 0, false, initAnal), { sticky: true, className: 'dist-tooltip' });
 
-          const arrowM = !isDimmed ? addArrowOnCoords([pA, pB], dayColor, contArrowLayer, false) : null;
+          const arrowM = !isDimmed ? addArrowOnCoords([pA, pB], isInitRocket ? '#ef4444' : dayColor, contArrowLayer, false) : null;
 
           legTasks.push({
             date: rt.d,
             pt1: pA,
             pt2: pB,
+            toStopKey: toKey,
             cacheKey: makeLegCacheKey(pA, pB),
             color: dayColor,
             isBridge: false,
             isDimmed: isDimmed,
             showArrow: !isDimmed,
             estKm: estLegKm,
+            gapMin: gapMin,
+            analysis: initAnal,
             lineLayer: segLine,
             arrowMarker: arrowM,
             buildTooltip: buildDayTooltip
@@ -2321,6 +2620,7 @@
     clearAnimVisuals();
     markerRefMap = {};
     routeBoundsMap = {};
+    stopTransportAnalysisMap = {};
 
     const filtered = getFilteredRoutes();
     let bounds, totalStops = 0, totalPhotos = 0, totalKm = 0;
@@ -2358,13 +2658,13 @@
             if (prevStopInDay) {
               prevLegKey = makeLegCacheKey(prevStopInDay.pt, pt);
               const dStr = haversineKm(prevStopInDay.pt[0], prevStopInDay.pt[1], pt[0], pt[1]);
-              prevFallbackKm = s.legKm > 0 ? s.legKm : (dStr < 0.3 ? 0 : Math.round(dStr * 1.3 * 10) / 10);
+              prevFallbackKm = s.legKm > 0 ? s.legKm : (dStr < 0.15 ? Math.round(dStr * 100) / 100 : Math.round(dStr * 1.3 * 10) / 10);
               const mPrev = timeStrToMins(prevStopInDay.time);
               const mCur  = timeStrToMins(s.time);
               if (mPrev !== null && mCur !== null && mCur >= mPrev) gapMin = mCur - mPrev;
             }
 
-            dayPts.push({ pt: pt, stop: s });
+            dayPts.push({ pt: pt, stop: s, key: key });
             prevStopInDay = { pt: pt, time: s.time };
             bounds.extend(pt);
             rBounds.extend(pt);
@@ -2409,28 +2709,57 @@
         for (let p = 0; p < dayPts.length - 1; p++) {
           const pA = dayPts[p].pt;
           const pB = dayPts[p + 1].pt;
+          const stopA = dayPts[p].stop;
+          const stopB = dayPts[p + 1].stop;
+          const toKey = dayPts[p + 1].key;
           const rawDist = haversineKm(pA[0], pA[1], pB[0], pB[1]);
-          const estKm = rawDist < 0.3 ? 0 : Math.round(rawDist * 1.3 * 10) / 10;
+          const estKm = rawDist < 0.15 ? Math.round(rawDist * 100) / 100 : Math.round(rawDist * 1.3 * 10) / 10;
 
-          const segLine = L.polyline([pA, pB], { color: color, weight: 3.8, opacity: 0.85 }).addTo(linesLayer);
+          const mA = timeStrToMins(stopA.time);
+          const mB = timeStrToMins(stopB.time);
+          const gapMin = (mA !== null && mB !== null && mB >= mA) ? (mB - mA) : null;
+          const initAnal = evaluateLegTransport(estKm, 0, gapMin, false);
+          stopTransportAnalysisMap[toKey] = initAnal;
+
+          const isRocket = (initAnal.mode === 'rocket');
+          const segLine = L.polyline([pA, pB], {
+            color: isRocket ? '#ef4444' : color,
+            weight: isRocket ? 5.2 : 3.8,
+            opacity: isRocket ? 0.95 : 0.85,
+            dashArray: isRocket ? '10, 7' : null
+          }).addTo(linesLayer);
+
+          const buildNormalTooltip = (km, mins, isRoad, analObj) => {
+            const a = analObj || evaluateLegTransport(km, mins, gapMin, false);
+            const roadTag = isRoad ? '🛣️ ถนนจริง' : '~ประมาณ';
+            const dMin = mins > 0 ? mins : estimateDriveMinFromKm(km);
+            const extra = (a && a.mode === 'rocket') ? ` • ${a.pillText}` : '';
+            return `${a.icon} ${rt.z} (${rt.d}): จุด ${stopA.seq} ➔ ${stopB.seq} • ${roadTag} ${km} กม. (~${formatDurationText(dMin)})${extra}`;
+          };
+          segLine.bindTooltip(buildNormalTooltip(estKm, 0, false, initAnal), { sticky: true, className: 'dist-tooltip' });
+
           normalLegTasks.push({
             date: rt.d,
             pt1: pA,
             pt2: pB,
+            toStopKey: toKey,
             cacheKey: makeLegCacheKey(pA, pB),
             color: color,
             isBridge: false,
             isDimmed: false,
             showArrow: false,
             estKm: estKm,
+            gapMin: gapMin,
+            analysis: initAnal,
             lineLayer: segLine,
             arrowMarker: null,
-            buildTooltip: null
+            buildTooltip: buildNormalTooltip
           });
         }
         if (rBounds.isValid()) routeBoundsMap[rKey] = rBounds;
       });
 
+      updateContinuousRoadStats(normalLegTasks, 0, normalLegTasks.length);
       if (normalLegTasks.length > 0) {
         processRoadRoutingTasks(normalLegTasks, myGenId);
       }
