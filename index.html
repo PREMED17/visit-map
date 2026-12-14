@@ -10,7 +10,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pako/2.1.0/pako.min.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: 'Kanit', sans-serif; background: #f1f5f9; color: #1e293b; height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+    body { font-family: 'Kanit', sans-serif; background: #f1f5f9; color: #1e293b; height: 100vh; height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
 
     /* แถบหัวด้านบน */
     .topbar {
@@ -36,16 +36,23 @@
       background: rgba(255,255,255,0.18);
       padding: 4px 10px; border-radius: 16px; white-space: nowrap;
     }
-    .topbar-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .stat-pill-rocket {
+      background: linear-gradient(135deg, #ef4444, #f97316);
+      color: #fff; font-weight: 700;
+      box-shadow: 0 0 10px rgba(239,68,68,0.55);
+    }
+    .topbar-actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
     .btn {
-      border: none; border-radius: 8px; padding: 7px 14px;
-      font-family: 'Kanit', sans-serif; font-size: 13px; font-weight: 600;
+      border: none; border-radius: 8px; padding: 7px 12px;
+      font-family: 'Kanit', sans-serif; font-size: 12.5px; font-weight: 600;
       cursor: pointer; transition: 0.2s; display: inline-flex; align-items: center; gap: 5px;
-      text-decoration: none;
+      text-decoration: none; white-space: nowrap;
     }
     .btn-play { background: #10b981; color: #fff; }
     .btn-play:hover { background: #059669; }
     .btn-play.playing { background: #ef4444; }
+    .btn-mode { background: rgba(255,255,255,0.18); color: #fff; border: 1px solid rgba(255,255,255,0.3); }
+    .btn-mode:hover { background: rgba(255,255,255,0.28); }
     .btn-gmap { background: #fff; color: #1a73e8; }
     .btn-gmap:hover { background: #e8f0fe; }
 
@@ -64,6 +71,28 @@
     }
     .timeline-list { flex: 1; overflow-y: auto; padding: 10px; }
 
+    /* ป้ายลอยแจ้งสถานะระหว่างจำลองเส้นทาง */
+    .live-banner {
+      position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+      z-index: 750; display: none; align-items: center; gap: 8px;
+      background: rgba(15,23,42,0.92); color: #fff;
+      border: 1.5px solid #38bdf8; border-radius: 24px;
+      padding: 6px 14px; font-size: 12.5px; font-weight: 600;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.32);
+      max-width: calc(100% - 40px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      pointer-events: none;
+    }
+    .live-banner.rocket-alert {
+      background: linear-gradient(135deg, rgba(153,27,27,0.95), rgba(194,65,12,0.95));
+      border-color: #fde047;
+      box-shadow: 0 0 18px rgba(239,68,68,0.65);
+    }
+    .live-badge {
+      background: #0284c7; color: #fff; padding: 1px 8px; border-radius: 12px;
+      font-size: 11px; font-weight: 700; flex-shrink: 0;
+    }
+    .live-banner.rocket-alert .live-badge { background: #facc15; color: #7f1d1d; }
+
     /* การ์ดแต่ละจุด */
     .stop-card {
       border: 1.5px solid #e2e8f0; border-radius: 10px;
@@ -74,6 +103,9 @@
     .stop-card.active {
       border-color: #1a73e8; background: #eff6ff;
       box-shadow: 0 3px 10px rgba(26,115,232,0.18);
+    }
+    .stop-card.rocket-card {
+      border-color: #fca5a5; background: #fff7ed;
     }
     .stop-head { display: flex; align-items: flex-start; gap: 8px; }
     .seq-dot {
@@ -93,6 +125,9 @@
     .tag-code { background: #f1f5f9; color: #334155; font-family: monospace; }
     .tag-new { background: #fef3c7; color: #b45309; }
     .tag-km { background: #dcfce7; color: #15803d; }
+    .tag-walk { background: #d1fae5; color: #065f46; font-weight: 600; }
+    .tag-car { background: #e0f2fe; color: #0369a1; font-weight: 600; }
+    .tag-rocket { background: #fee2e2; color: #b91c1c; font-weight: 700; border: 1px solid #fca5a5; }
     .tag-nocoord { background: #fee2e2; color: #b91c1c; }
     .stop-detail {
       margin-top: 6px; padding-top: 6px; border-top: 1px dashed #e2e8f0;
@@ -139,6 +174,69 @@
     .pin-end { background: #ef4444; }
     .pin-active { transform: scale(1.28); border-color: #fbbc04; z-index: 999 !important; }
 
+    /* แอนิเมชัน 🚶 เดิน / 🚗 รถยนต์ / 🚀 จรวด */
+    @keyframes navPulseRing {
+      0%   { transform: translate(-50%, -50%) scale(0.75); opacity: 0.78; }
+      70%  { transform: translate(-50%, -50%) scale(1.7); opacity: 0; }
+      100% { transform: translate(-50%, -50%) scale(1.7); opacity: 0; }
+    }
+    @keyframes rocketFlameFlicker {
+      0%, 100% { transform: scaleY(1); opacity: 1; }
+      50% { transform: scaleY(1.35); opacity: 0.8; }
+    }
+    .nav-vehicle-wrap {
+      position: relative; width: 52px; height: 52px;
+      display: flex; align-items: center; justify-content: center;
+      pointer-events: none;
+    }
+    .nav-pulse-ring {
+      position: absolute; top: 50%; left: 50%;
+      width: 36px; height: 36px; border-radius: 50%;
+      background: rgba(37, 99, 235, 0.35);
+      border: 2px solid rgba(56, 189, 248, 0.85);
+      animation: navPulseRing 1.5s ease-out infinite;
+    }
+    .nav-pulse-ring.walk-ring {
+      background: rgba(16, 185, 129, 0.32);
+      border-color: rgba(52, 211, 153, 0.9);
+    }
+    .nav-pulse-ring.rocket-ring {
+      background: rgba(239, 68, 68, 0.42);
+      border-color: rgba(251, 146, 60, 0.95);
+      animation-duration: 0.75s;
+    }
+    .nav-vehicle-rotator {
+      position: relative; z-index: 2;
+      width: 44px; height: 44px;
+      display: flex; align-items: center; justify-content: center;
+      will-change: transform;
+    }
+    .nav-walk-badge {
+      position: relative; z-index: 2;
+      width: 36px; height: 36px; border-radius: 50%;
+      background: linear-gradient(135deg, #10b981, #059669);
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.45);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 19px;
+    }
+    .nav-speed-pill {
+      position: absolute; top: -18px; left: 50%; transform: translateX(-50%);
+      background: linear-gradient(135deg, #dc2626, #ea580c);
+      color: #fff; border: 1.5px solid #fde047;
+      border-radius: 10px; padding: 1px 7px;
+      font-family: 'Kanit', sans-serif; font-size: 10.5px; font-weight: 700;
+      white-space: nowrap; box-shadow: 0 2px 8px rgba(220,38,38,0.55);
+      z-index: 5;
+    }
+    .rocket-flame { transform-origin: 24px 36px; animation: rocketFlameFlicker 0.22s infinite; }
+
+    .dist-tooltip {
+      background: rgba(15,23,42,0.9); color: #fff; border: none;
+      border-radius: 6px; padding: 3px 8px; font-family: 'Kanit', sans-serif;
+      font-size: 11px; font-weight: 600; box-shadow: 0 2px 6px rgba(0,0,0,0.28);
+    }
+
     /* หน้าจอต้อนรับตอนเปิดลิงก์เปล่า */
     .empty-screen {
       flex: 1; display: flex; flex-direction: column; align-items: center;
@@ -158,6 +256,7 @@
       .sidebar { flex: 1; max-width: 100%; min-width: 0; border-left: none; border-top: 2px solid #cbd5e1; }
       .topbar { padding: 8px 10px; }
       .title-text { font-size: 14px; }
+      .live-banner { font-size: 11px; padding: 4px 10px; }
     }
   </style>
 </head>
@@ -171,12 +270,18 @@
     </div>
     <div class="topbar-actions">
       <button class="btn btn-play" id="btnPlay" onclick="toggleSimulation()">▶️ จำลองเส้นทาง</button>
+      <button class="btn btn-mode" id="btnVehicleMode" onclick="cycleVehicleMode()" title="สลับโหมดไอคอน: ออโต้ (เดิน/รถ/จรวด) / รถ / เดิน">🤖 ออโต้</button>
+      <button class="btn btn-mode" id="btnSpeed" onclick="cycleSimSpeed()" title="ปรับความเร็วจำลองเส้นทาง">⚡ 1x</button>
       <a class="btn btn-gmap" id="btnGmap" href="#" target="_blank">🗺️ เปิด Google Maps</a>
     </div>
   </div>
 
   <div class="main-wrap" id="mainWrap" style="display:none;">
     <div id="map"></div>
+    <div class="live-banner" id="liveBanner">
+      <span class="live-badge" id="liveBadge">จุดที่ 1</span>
+      <span id="liveText">กำลังเดินทาง...</span>
+    </div>
     <div class="sidebar">
       <div class="sidebar-header">
         <span>📋 ลำดับการเข้าพบ (คลิกเพื่อซูมดูจุด)</span>
@@ -200,11 +305,34 @@
   </div>
 
   <script>
+    // =========================================================================
+    // ⚙️ เกณฑ์ประเมินแอนิเมชันอัตโนมัติ (เดิน / รถยนต์ / จรวด)
+    // =========================================================================
+    const TRANSPORT_RULES = {
+      WALK_ALWAYS_KM: 0.15,        // ≤ 150 ม. (ตึกติดกัน/รพ.เดิม) -> 🚶 เดินเสมอ
+      WALK_MAX_KM: 0.60,           // ≤ 600 ม. และเวลาห่าง ≥ 3 นาที -> 🚶 เดิน
+      WALK_MIN_GAP_MIN: 3,
+      ROCKET_MIN_KM: 3.0,          // ระยะ ≥ 3 กม. ขึ้นไปถึงจะตรวจจับ 🚀 จรวด (กันพิกัดคร่าวๆ ระยะใกล้)
+      ROCKET_MAX_SPEED_KMH: 120,   // เร็วเกิน 120 กม./ชม. -> 🚀 จรวด
+      ROCKET_OSRM_RATIO: 1.5       // เร็วกว่าเวลาขับจริง OSRM เกิน 1.5 เท่า (เมื่อ OSRM ≥ 15 นาที) -> 🚀 จรวด
+    };
+
     let mapInstance = null;
+    let routeLayerGroup = null;
+    let animLayerGroup = null;
     let markerRefs = [];
     let currentData = null;
-    let simTimer = null;
-    let simIndex = 0;
+    let legDataList = [];
+
+    let isSimPlaying = false;
+    let simSessionId = 0;
+    let simRafId = null;
+    let simPauseTimer = null;
+    let simVehicleMarker = null;
+    let simVehicleCurrentType = '';
+    let vehicleMode = 'auto';      // 'auto' | 'car' | 'walk'
+    const simSpeedSteps = [1, 2, 4];
+    let simSpeedIdx = 0;
 
     function escHtml(str) {
       return String(str || '')
@@ -221,6 +349,200 @@
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
         .replace(/\r?\n/g, ' ');
+    }
+
+    function haversineKm(lat1, lng1, lat2, lng2) {
+      const toRad = d => d * Math.PI / 180;
+      const R = 6371;
+      const dLat = toRad(lat2 - lat1);
+      const dLng = toRad(lng2 - lng1);
+      const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+                Math.sin(dLng / 2) * Math.sin(dLng / 2);
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function calcBearingDeg(lat1, lng1, lat2, lng2) {
+      const dx = (lng2 - lng1) * Math.cos((lat1 + lat2) * Math.PI / 360);
+      const dy = lat2 - lat1;
+      return Math.atan2(dx, dy) * 180 / Math.PI;
+    }
+
+    function timeStrToMins(tStr) {
+      const p = String(tStr || '').trim().split(':');
+      if (p.length < 2) return null;
+      const h = parseInt(p[0], 10);
+      const m = parseInt(p[1], 10);
+      if (isNaN(h) || isNaN(m)) return null;
+      return h * 60 + m;
+    }
+
+    function estimateDriveMinFromKm(km) {
+      const n = Number(km) || 0;
+      if (n <= 0.1) return 0;
+      const avgKmh = n > 30 ? 65 : (n > 8 ? 48 : 32);
+      return Math.max(1, Math.round((n / avgKmh) * 60));
+    }
+
+    function formatDurationText(mins) {
+      const mTotal = Math.round(Number(mins) || 0);
+      if (mTotal <= 0) return '0 นาที';
+      const h = Math.floor(mTotal / 60);
+      const m = mTotal % 60;
+      if (h > 0 && m > 0) return `${h} ชม. ${m} นาที`;
+      if (h > 0) return `${h} ชม.`;
+      return `${m} นาที`;
+    }
+
+    // 🤖 ประเมินพาหนะอัตโนมัติ: 🚶 เดิน | 🚗 รถยนต์ | 🚀 จรวด
+    function evaluateLegTransport(km, osrmDriveMin, actualGapMin) {
+      const distKm = Math.max(0, Number(km) || 0);
+      const driveMin = osrmDriveMin > 0 ? osrmDriveMin : estimateDriveMinFromKm(distKm);
+
+      // 1) ระยะใกล้มาก -> เดิน
+      if (distKm <= TRANSPORT_RULES.WALK_ALWAYS_KM) {
+        return {
+          mode: 'walk', icon: '🚶', label: 'เดิน',
+          speedKmh: 0, pillText: `🚶 เดิน (${Math.round(distKm * 1000)} ม.)`,
+          reason: 'ระยะพื้นที่เดียวกัน/ใกล้มาก'
+        };
+      }
+      if (distKm <= TRANSPORT_RULES.WALK_MAX_KM) {
+        if (actualGapMin === null || actualGapMin >= TRANSPORT_RULES.WALK_MIN_GAP_MIN) {
+          return {
+            mode: 'walk', icon: '🚶', label: 'เดิน',
+            speedKmh: actualGapMin > 0 ? Math.round((distKm / (actualGapMin / 60)) * 10) / 10 : 4,
+            pillText: `🚶 เดิน (${Math.round(distKm * 1000)} ม.)`,
+            reason: 'ระยะเดินถึงได้จริง'
+          };
+        }
+      }
+
+      // 2) ระยะไกลแต่เวลาห่างน้อยเกินจริง -> 🚀 จรวด!
+      if (distKm >= TRANSPORT_RULES.ROCKET_MIN_KM && actualGapMin !== null) {
+        if (actualGapMin <= 0) {
+          return {
+            mode: 'rocket', icon: '🚀', label: 'จรวด (เร็วผิดปกติ)',
+            speedKmh: 999,
+            pillText: `🚀 ${distKm.toFixed(1)} กม. ใน 0 นาที!`,
+            speedTag: `🚀 0 นาที!`,
+            reason: `ระยะ ${distKm.toFixed(1)} กม. แต่ลงเวลาเท่ากัน (0 นาที)`
+          };
+        }
+        const reqSpeedKmh = Math.round(distKm / (actualGapMin / 60));
+        const tooFastVsOsrm = (driveMin >= 15 && actualGapMin < Math.round(driveMin / TRANSPORT_RULES.ROCKET_OSRM_RATIO));
+        if (reqSpeedKmh > TRANSPORT_RULES.ROCKET_MAX_SPEED_KMH || tooFastVsOsrm) {
+          return {
+            mode: 'rocket', icon: '🚀', label: 'จรวด (เร็วผิดปกติ)',
+            speedKmh: reqSpeedKmh,
+            pillText: `🚀 ${distKm.toFixed(1)} กม. ใน ${actualGapMin} นาที (~${reqSpeedKmh} กม./ชม.!)`,
+            speedTag: `🚀 ~${reqSpeedKmh} กม./ชม.!`,
+            reason: `ขับจริงต้อง ~${formatDurationText(driveMin)} แต่ห่างแค่ ${formatDurationText(actualGapMin)}`
+          };
+        }
+      }
+
+      // 3) ปกติ -> รถยนต์
+      const spd = (actualGapMin && actualGapMin > 0) ? Math.round(distKm / (actualGapMin / 60)) : 0;
+      return {
+        mode: 'car', icon: '🚗', label: 'รถยนต์',
+        speedKmh: spd,
+        pillText: `🚗 รถ (${distKm.toFixed(1)} กม.)`,
+        reason: 'ระยะทางและเวลาสมเหตุสมผล'
+      };
+    }
+
+    function buildVehicleMarkerHtml(modeType, deg, speedTag) {
+      if (modeType === 'walk') {
+        return `<div class="nav-vehicle-wrap">
+          <div class="nav-pulse-ring walk-ring"></div>
+          <div class="nav-walk-badge">🚶</div>
+        </div>`;
+      }
+      if (modeType === 'rocket') {
+        const badgeHtml = speedTag ? `<div class="nav-speed-pill">${escHtml(speedTag)}</div>` : '';
+        return `<div class="nav-vehicle-wrap">
+          ${badgeHtml}
+          <div class="nav-pulse-ring rocket-ring"></div>
+          <div class="nav-vehicle-rotator" id="simVehicleRotator" style="transform:rotate(${(deg || 0).toFixed(1)}deg);">
+            <svg width="46" height="46" viewBox="0 0 48 48" style="filter:drop-shadow(0 3px 8px rgba(220,38,38,0.65));">
+              <g class="rocket-flame">
+                <path d="M20 35 L24 47 L28 35 Z" fill="#f97316"/>
+                <path d="M21.8 35 L24 43 L26.2 35 Z" fill="#fef08a"/>
+              </g>
+              <path d="M16 28 L9 36 L17 34 Z" fill="#dc2626" stroke="#fff" stroke-width="1.4"/>
+              <path d="M32 28 L39 36 L31 34 Z" fill="#dc2626" stroke="#fff" stroke-width="1.4"/>
+              <path d="M24 3 C18 11 16 20 17 34 L31 34 C32 20 30 11 24 3 Z" fill="#f8fafc" stroke="#dc2626" stroke-width="2.2"/>
+              <path d="M24 3 C21 7 19.5 11 19 14 L29 14 C28.5 11 27 7 24 3 Z" fill="#ef4444"/>
+              <circle cx="24" cy="21" r="4" fill="#38bdf8" stroke="#1e3a8a" stroke-width="1.8"/>
+              <rect x="19" y="33" width="10" height="3.5" rx="1.5" fill="#475569"/>
+            </svg>
+          </div>
+        </div>`;
+      }
+      return `<div class="nav-vehicle-wrap">
+        <div class="nav-pulse-ring"></div>
+        <div class="nav-vehicle-rotator" id="simVehicleRotator" style="transform:rotate(${(deg || 0).toFixed(1)}deg);">
+          <svg width="42" height="42" viewBox="0 0 48 48" style="filter:drop-shadow(0 3px 6px rgba(0,0,0,0.5));">
+            <path d="M24 2 L35 16 L13 16 Z" fill="rgba(56,189,248,0.45)"/>
+            <rect x="14" y="10" width="20" height="30" rx="7" fill="#2563eb" stroke="#ffffff" stroke-width="2.5"/>
+            <path d="M17 18 Q24 14 31 18 L30 23 Q24 21 18 23 Z" fill="#bae6fd"/>
+            <rect x="17.5" y="23.5" width="13" height="8" rx="2.5" fill="#1d4ed8"/>
+            <rect x="18" y="32.5" width="12" height="3.5" rx="1.5" fill="#93c5fd"/>
+            <circle cx="17.5" cy="12.5" r="1.6" fill="#fef08a"/>
+            <circle cx="30.5" cy="12.5" r="1.6" fill="#fef08a"/>
+            <rect x="16.5" y="37.5" width="4" height="1.8" rx="0.9" fill="#f87171"/>
+            <rect x="27.5" y="37.5" width="4" height="1.8" rx="0.9" fill="#f87171"/>
+          </svg>
+        </div>
+      </div>`;
+    }
+
+    function ensureSimVehicleMarker(latlng, modeType, deg, speedTag) {
+      const sig = modeType + '|' + (speedTag || '');
+      if (!simVehicleMarker || simVehicleCurrentType !== sig) {
+        if (simVehicleMarker && animLayerGroup) animLayerGroup.removeLayer(simVehicleMarker);
+        const icon = L.divIcon({
+          className: '',
+          html: buildVehicleMarkerHtml(modeType, deg || 0, speedTag),
+          iconSize: [52, 52],
+          iconAnchor: [26, 26]
+        });
+        simVehicleMarker = L.marker(latlng, { icon: icon, zIndexOffset: 2000, interactive: false }).addTo(animLayerGroup);
+        simVehicleCurrentType = sig;
+      } else {
+        simVehicleMarker.setLatLng(latlng);
+        const rot = document.getElementById('simVehicleRotator');
+        if (rot && (modeType === 'car' || modeType === 'rocket')) {
+          rot.style.transform = `rotate(${(deg || 0).toFixed(1)}deg)`;
+        }
+      }
+    }
+
+    function cycleVehicleMode() {
+      const modes = ['auto', 'car', 'walk'];
+      vehicleMode = modes[(modes.indexOf(vehicleMode) + 1) % modes.length];
+      const labels = { auto: '🤖 ออโต้', car: '🚗 รถ', walk: '🚶 เดิน' };
+      document.getElementById('btnVehicleMode').textContent = labels[vehicleMode];
+    }
+
+    function cycleSimSpeed() {
+      simSpeedIdx = (simSpeedIdx + 1) % simSpeedSteps.length;
+      document.getElementById('btnSpeed').textContent = `⚡ ${simSpeedSteps[simSpeedIdx]}x`;
+    }
+
+    function showLiveBanner(badgeText, mainText, isRocket) {
+      const el = document.getElementById('liveBanner');
+      if (!el) return;
+      document.getElementById('liveBadge').textContent = badgeText;
+      document.getElementById('liveText').textContent = mainText;
+      el.classList.toggle('rocket-alert', !!isRocket);
+      el.style.display = 'flex';
+    }
+
+    function hideLiveBanner() {
+      const el = document.getElementById('liveBanner');
+      if (el) el.style.display = 'none';
     }
 
     // 📸 ตัวช่วยแสดงภาพย่อใน Popup และเปิดดูเต็มจอ (Lightbox)
@@ -317,6 +639,40 @@
       return `${p[2]}/${p[1]}/${parseInt(p[0], 10) + 543}`;
     }
 
+    function refreshHeaderStats() {
+      if (!currentData) return;
+      const stops = currentData.s || [];
+      const startTime = stops[0] ? (stops[0].tm || '-') : '-';
+      const endTime = stops[stops.length - 1] ? (stops[stops.length - 1].tm || '-') : '-';
+      const totalPhotos = stops.filter(x => x.ph).length;
+      const rocketCount = legDataList.filter(l => l.analysis && l.analysis.mode === 'rocket').length;
+      const totalKmCalc = legDataList.length > 0
+        ? legDataList.reduce((sum, l) => sum + (Number(l.roadKm) || 0), 0)
+        : Number(currentData.k || 0);
+
+      document.getElementById('hdrStats').innerHTML = `
+        <span class="stat-pill">📍 ${stops.length} จุด</span>
+        <span class="stat-pill">🕒 ${escHtml(startTime)} - ${escHtml(endTime)} (${escHtml(currentData.t || '-')})</span>
+        <span class="stat-pill">🚗 ถนน ~${totalKmCalc.toFixed(1)} กม.</span>
+        ${totalPhotos > 0 ? `<span class="stat-pill" style="background:rgba(245,158,11,0.35);">📸 ${totalPhotos} รูป</span>` : ''}
+        ${rocketCount > 0 ? `<span class="stat-pill stat-pill-rocket">🚀 เร็วผิดปกติ ${rocketCount} ช่วง</span>` : ''}
+      `;
+    }
+
+    function updateStopTransportBadge(stopIdx, analysis) {
+      const badgeEl = document.getElementById(`transport-tag-${stopIdx}`);
+      const cardEl = document.getElementById(`card-${stopIdx}`);
+      if (!badgeEl || !analysis) return;
+
+      const cls = analysis.mode === 'rocket' ? 'tag-rocket' : (analysis.mode === 'walk' ? 'tag-walk' : 'tag-car');
+      badgeEl.className = 'tag ' + cls;
+      badgeEl.textContent = analysis.pillText;
+      badgeEl.title = analysis.reason || '';
+      if (cardEl) {
+        cardEl.classList.toggle('rocket-card', analysis.mode === 'rocket');
+      }
+    }
+
     function renderRoute(data) {
       if (!data || !Array.isArray(data.s) || data.s.length === 0) return;
       currentData = data;
@@ -327,21 +683,11 @@
       document.getElementById('mainWrap').style.display = 'flex';
 
       const stops = data.s;
-      const startTime = stops[0].tm || '-';
-      const endTime = stops[stops.length - 1].tm || '-';
-      const totalPhotos = stops.filter(x => x.ph).length;
-
       document.title = `เส้นทาง ${data.z} (${formatThaiDate(data.d)})`;
       document.getElementById('hdrZone').textContent = `เขต ${data.z || '-'}`;
       document.getElementById('hdrDate').textContent = `วันที่ ${formatThaiDate(data.d)}`;
-      document.getElementById('hdrStats').innerHTML = `
-        <span class="stat-pill">📍 ${stops.length} จุด</span>
-        <span class="stat-pill">🕒 ${escHtml(startTime)} - ${escHtml(endTime)} (${escHtml(data.t || '-')})</span>
-        <span class="stat-pill">🚗 ถนน ~${Number(data.k || 0).toFixed(1)} กม.</span>
-        ${totalPhotos > 0 ? `<span class="stat-pill" style="background:rgba(245,158,11,0.35);">📸 ${totalPhotos} รูป</span>` : ''}
-      `;
 
-      const validCoordStops = stops.filter(x => x.la && x.ln);
+      const validCoordStops = stops.map((x, idx) => Object.assign({ _origIdx: idx }, x)).filter(x => x.la && x.ln);
       const gmapBtn = document.getElementById('btnGmap');
       if (validCoordStops.length >= 2) {
         const gPoints = validCoordStops.slice(0, 10).map(x => `${x.la},${x.ln}`).join('/');
@@ -361,10 +707,43 @@
         attribution: '&copy; OpenStreetMap'
       }).addTo(mapInstance);
 
+      routeLayerGroup = L.layerGroup().addTo(mapInstance);
+      animLayerGroup = L.layerGroup().addTo(mapInstance);
+
       markerRefs = new Array(stops.length).fill(null);
+      legDataList = [];
       const bounds = [];
       const listEl = document.getElementById('timelineList');
       listEl.innerHTML = '';
+
+      // สร้างโครงสร้างแต่ละช่วงล่วงหน้าเพื่อประเมิน 🚶 / 🚗 / 🚀
+      const stopLegAnalysisMap = {};
+      for (let i = 0; i < validCoordStops.length - 1; i++) {
+        const stA = validCoordStops[i];
+        const stB = validCoordStops[i + 1];
+        const straightKm = haversineKm(stA.la, stA.ln, stB.la, stB.ln);
+        const estKm = stB.km > 0 ? Number(stB.km) : (straightKm < 0.1 ? straightKm : Math.round(straightKm * 1.3 * 10) / 10);
+        const estMin = estimateDriveMinFromKm(estKm);
+        const mA = timeStrToMins(stA.tm);
+        const mB = timeStrToMins(stB.tm);
+        const gapMin = (mA !== null && mB !== null) ? (mB - mA) : null;
+        const analysis = evaluateLegTransport(estKm, estMin, gapMin);
+
+        const legObj = {
+          fromIdx: stA._origIdx,
+          toIdx: stB._origIdx,
+          fromStop: stA,
+          toStop: stB,
+          coords: [[stA.la, stA.ln], [stB.la, stB.ln]],
+          roadKm: estKm,
+          driveMin: estMin,
+          gapMin: gapMin,
+          analysis: analysis,
+          polyline: null
+        };
+        legDataList.push(legObj);
+        stopLegAnalysisMap[stB._origIdx] = analysis;
+      }
 
       stops.forEach((st, idx) => {
         const isFirst = idx === 0;
@@ -375,13 +754,18 @@
         const hasCoord = !!(st.la && st.ln);
         const photoId = st.ph ? String(st.ph).trim() : '';
         const photoCap = `${data.z || ''} | ${st.tm || ''} น. - ${st.n || ''}`;
+        const legAnal = stopLegAnalysisMap[idx] || null;
 
         const codeTag = st.c
           ? `<span class="tag ${st.c === 'NEW' ? 'tag-new' : 'tag-code'}">${escHtml(st.c)}</span>`
           : '';
-        const kmTag = (!isFirst && st.km > 0)
-          ? `<span class="tag tag-km">+${Number(st.km).toFixed(1)} กม.</span>`
-          : '';
+        let transportTagHtml = '';
+        if (legAnal) {
+          const tCls = legAnal.mode === 'rocket' ? 'tag-rocket' : (legAnal.mode === 'walk' ? 'tag-walk' : 'tag-car');
+          transportTagHtml = `<span class="tag ${tCls}" id="transport-tag-${idx}" title="${escHtml(legAnal.reason)}">${escHtml(legAnal.pillText)}</span>`;
+        } else if (!isFirst && st.km > 0) {
+          transportTagHtml = `<span class="tag tag-km">+${Number(st.km).toFixed(1)} กม.</span>`;
+        }
         const gapTxt = st.gp ? `<span>(${escHtml(st.gp)})</span>` : '';
 
         let cardPhotoHtml = '';
@@ -405,7 +789,7 @@
         }
 
         const card = document.createElement('div');
-        card.className = 'stop-card';
+        card.className = 'stop-card' + (legAnal && legAnal.mode === 'rocket' ? ' rocket-card' : '');
         card.id = `card-${idx}`;
         card.onclick = () => { stopSimulation(); focusStop(idx); };
         card.innerHTML = `
@@ -416,7 +800,7 @@
               <div class="stop-meta">
                 <span class="tag tag-time">🕒 ${escHtml(st.tm || '-')}</span>
                 ${codeTag}
-                ${kmTag}
+                ${transportTagHtml}
                 ${!hasCoord ? '<span class="tag tag-nocoord">ไม่มีพิกัด</span>' : ''}
                 ${gapTxt}
               </div>
@@ -441,6 +825,10 @@
             popupAnchor: [0, -16]
           });
 
+          const rocketPopupNote = (legAnal && legAnal.mode === 'rocket')
+            ? `<div style="margin-top:5px; padding:4px 7px; border-radius:6px; background:#fee2e2; border:1px solid #fca5a5; color:#b91c1c; font-size:11.5px; font-weight:700;">🚀 ${escHtml(legAnal.pillText)}<br><span style="font-weight:500;">${escHtml(legAnal.reason)}</span></div>`
+            : (legAnal ? `<div style="font-size:11.5px; color:#15803d; margin-top:4px; font-weight:600;">${escHtml(legAnal.pillText)}</div>` : '');
+
           const popupHtml = `
             <div style="font-family:'Kanit',sans-serif; min-width:210px; max-width:280px; line-height:1.45;">
               <div style="font-weight:700; color:#1a73e8; font-size:14px; margin-bottom:4px;">
@@ -454,7 +842,7 @@
               ${st.dr ? `<div style="font-size:12px;"><b>ยาที่นำเสนอ:</b> ${escHtml(st.dr)}</div>` : ''}
               ${st.cm ? `<div style="font-size:12px; color:#b45309;"><b>หมายเหตุ:</b> ${escHtml(st.cm)}</div>` : ''}
               ${buildMapPhotoHtml_(photoId, photoCap)}
-              ${(!isFirst && st.km > 0) ? `<div style="font-size:11.5px; color:#15803d; margin-top:4px;">🚗 ห่างจุดก่อนหน้า ~${Number(st.km).toFixed(1)} กม.</div>` : ''}
+              ${rocketPopupNote}
             </div>
           `;
 
@@ -465,12 +853,14 @@
         }
       });
 
+      refreshHeaderStats();
+
       if (bounds.length === 1) {
         mapInstance.setView(bounds[0], 14);
         document.getElementById('routeSourceTag').textContent = '1 จุดเข้าพบ';
       } else if (bounds.length >= 2) {
         mapInstance.fitBounds(bounds, { padding: [40, 40] });
-        drawRoadRoute(validCoordStops, bounds);
+        drawRoadRouteByLegs(validCoordStops);
       } else {
         document.getElementById('routeSourceTag').textContent = 'ไม่พบพิกัด';
       }
@@ -478,24 +868,66 @@
       setTimeout(() => { if (mapInstance) mapInstance.invalidateSize(); }, 250);
     }
 
-    function drawRoadRoute(validStops, fallbackBounds) {
+    function styleLegPolyline(leg) {
+      if (!leg || !leg.polyline) return;
+      const isRocket = leg.analysis && leg.analysis.mode === 'rocket';
+      const isWalk = leg.analysis && leg.analysis.mode === 'walk';
+      leg.polyline.setStyle({
+        color: isRocket ? '#ef4444' : (isWalk ? '#10b981' : '#1a73e8'),
+        weight: isRocket ? 5.5 : 4.5,
+        opacity: isRocket ? 0.95 : 0.85,
+        dashArray: isRocket ? '10, 7' : (isWalk ? '4, 6' : null)
+      });
+      const tip = `${leg.analysis.icon} จุด ${leg.fromStop.q || (leg.fromIdx + 1)} ➔ ${leg.toStop.q || (leg.toIdx + 1)} • ${leg.roadKm.toFixed(1)} กม. (ขับรถ ~${formatDurationText(leg.driveMin)})${leg.analysis.mode === 'rocket' ? ' • ' + leg.analysis.reason : ''}`;
+      leg.polyline.bindTooltip(tip, { sticky: true, className: 'dist-tooltip' });
+    }
+
+    function drawRoadRouteByLegs(validStops) {
       const tag = document.getElementById('routeSourceTag');
-      let tempLine = L.polyline(fallbackBounds, {
-        color: '#94a3b8', weight: 3, dashArray: '6, 8', opacity: 0.75
-      }).addTo(mapInstance);
+      routeLayerGroup.clearLayers();
+
+      legDataList.forEach(leg => {
+        leg.polyline = L.polyline(leg.coords, {
+          color: '#94a3b8', weight: 3.5, dashArray: '6, 8', opacity: 0.75
+        }).addTo(routeLayerGroup);
+        styleLegPolyline(leg);
+      });
 
       const coordsStr = validStops.map(s => `${s.ln},${s.la}`).join(';');
-      const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${coordsStr}?overview=full&geometries=geojson`;
+      const osrmUrl = `https://router.project-osrm.org/route/v1/driving/${coordsStr}?overview=false&geometries=geojson&steps=true`;
 
       fetch(osrmUrl)
         .then(r => r.json())
         .then(res => {
-          if (res && res.code === 'Ok' && res.routes && res.routes.length > 0) {
-            mapInstance.removeLayer(tempLine);
-            L.geoJSON(res.routes[0].geometry, {
-              style: { color: '#1a73e8', weight: 5, opacity: 0.85 }
-            }).addTo(mapInstance);
-            tag.textContent = '✅ เส้นทางถนนจริง';
+          if (res && res.code === 'Ok' && res.routes && res.routes[0] && Array.isArray(res.routes[0].legs)) {
+            const legs = res.routes[0].legs;
+            for (let i = 0; i < legDataList.length && i < legs.length; i++) {
+              const osrmLeg = legs[i];
+              const legObj = legDataList[i];
+              const pts = [];
+              (osrmLeg.steps || []).forEach(st => {
+                const sc = (st.geometry && Array.isArray(st.geometry.coordinates)) ? st.geometry.coordinates : [];
+                for (let k = 0; k < sc.length; k++) {
+                  const lat = sc[k][1], lng = sc[k][0];
+                  if (pts.length === 0 || pts[pts.length - 1][0] !== lat || pts[pts.length - 1][1] !== lng) {
+                    pts.push([lat, lng]);
+                  }
+                }
+              });
+              if (pts.length >= 2) {
+                legObj.coords = pts;
+                legObj.polyline.setLatLngs(pts);
+              }
+              const rKm = Math.round(((osrmLeg.distance || 0) / 1000) * 10) / 10;
+              const rMin = rKm > 0 ? Math.max(1, Math.round((osrmLeg.duration || 0) / 60)) : 0;
+              legObj.roadKm = rKm;
+              legObj.driveMin = rMin;
+              legObj.analysis = evaluateLegTransport(rKm, rMin, legObj.gapMin);
+              styleLegPolyline(legObj);
+              updateStopTransportBadge(legObj.toIdx, legObj.analysis);
+            }
+            refreshHeaderStats();
+            tag.textContent = '✅ เส้นทางถนนจริง (OSRM)';
             tag.style.color = '#059669';
           } else {
             tag.textContent = 'เส้นเชื่อมจุด (เส้นตรง)';
@@ -527,34 +959,197 @@
       }
     }
 
+    // =========================================================================
+    // 🎬 จำลองเส้นทางแบบลื่นไหลตามถนนจริง พร้อมสลับ 🚶 / 🚗 / 🚀 อัตโนมัติ
+    // =========================================================================
+    function buildCumulativePath(coords) {
+      const cum = [0];
+      let total = 0;
+      for (let i = 1; i < coords.length; i++) {
+        total += haversineKm(coords[i - 1][0], coords[i - 1][1], coords[i][0], coords[i][1]);
+        cum.push(total);
+      }
+      return { coords, cum, totalKm: total };
+    }
+
+    function samplePointAlongPath(pathObj, targetKm) {
+      const { coords, cum, totalKm } = pathObj;
+      if (coords.length < 2 || totalKm <= 0) return { pt: coords[0], deg: 0, traced: [coords[0]] };
+      const clamped = Math.max(0, Math.min(targetKm, totalKm));
+      let lo = 0, hi = cum.length - 1;
+      while (lo < hi - 1) {
+        const mid = (lo + hi) >> 1;
+        if (cum[mid] <= clamped) lo = mid;
+        else hi = mid;
+      }
+      const segLen = cum[lo + 1] - cum[lo];
+      const ratio = segLen > 0 ? (clamped - cum[lo]) / segLen : 0;
+      const pA = coords[lo], pB = coords[lo + 1];
+      const curPt = [pA[0] + (pB[0] - pA[0]) * ratio, pA[1] + (pB[1] - pA[1]) * ratio];
+      let lookIdx = lo + 1;
+      while (lookIdx < coords.length - 1 && cum[lookIdx] - clamped < 0.08) lookIdx++;
+      const deg = calcBearingDeg(curPt[0], curPt[1], coords[lookIdx][0], coords[lookIdx][1]);
+      const traced = coords.slice(0, lo + 1);
+      traced.push(curPt);
+      return { pt: curPt, deg: deg, traced: traced };
+    }
+
+    function animateSingleLeg(leg, mySession) {
+      return new Promise(resolve => {
+        if (!isSimPlaying || mySession !== simSessionId) { resolve(false); return; }
+
+        const anal = leg.analysis || { mode: 'car', icon: '🚗', label: 'รถยนต์', pillText: '' };
+        const activeMode = (vehicleMode === 'auto') ? anal.mode : vehicleMode;
+        const isRocket = (activeMode === 'rocket');
+        const speedTag = isRocket ? (anal.speedTag || '🚀 เร็วผิดปกติ!') : '';
+
+        const coords = (leg.coords && leg.coords.length >= 2)
+          ? leg.coords
+          : [[leg.fromStop.la, leg.fromStop.ln], [leg.toStop.la, leg.toStop.ln]];
+        const pathObj = buildCumulativePath(coords);
+
+        if (pathObj.totalKm < 0.04) {
+          ensureSimVehicleMarker([leg.toStop.la, leg.toStop.ln], activeMode, 0, speedTag);
+          resolve(true);
+          return;
+        }
+
+        const speedMul = simSpeedSteps[simSpeedIdx];
+        const baseDur = isRocket
+          ? Math.min(2600, Math.max(950, 900 + Math.sqrt(pathObj.totalKm) * 190))
+          : (activeMode === 'walk'
+            ? 1450
+            : Math.min(5200, Math.max(1300, 1100 + Math.sqrt(pathObj.totalKm) * 410)));
+        const durationMs = Math.round(baseDur / speedMul);
+
+        mapInstance.closePopup();
+
+        const trailColor = isRocket ? '#ef4444' : (activeMode === 'walk' ? '#10b981' : '#2563eb');
+        const trailGlow = L.polyline([coords[0]], {
+          color: isRocket ? '#fef08a' : '#ffffff',
+          weight: isRocket ? 10 : 8,
+          opacity: 0.78,
+          lineCap: 'round',
+          dashArray: isRocket ? '12, 6' : null
+        }).addTo(animLayerGroup);
+        const trailCore = L.polyline([coords[0]], {
+          color: trailColor,
+          weight: 5,
+          opacity: 0.98,
+          lineCap: 'round',
+          dashArray: isRocket ? '12, 6' : null
+        }).addTo(animLayerGroup);
+
+        const moveIcon = activeMode === 'rocket' ? '🚀' : (activeMode === 'walk' ? '🚶' : '🚗');
+        const dispKm = leg.roadKm > 0 ? leg.roadKm : Math.round(pathObj.totalKm * 10) / 10;
+        const startTime = performance.now();
+
+        function stepFrame(now) {
+          if (!isSimPlaying || mySession !== simSessionId) { resolve(false); return; }
+          const rawT = Math.min(1, (now - startTime) / durationMs);
+          const easedT = isRocket
+            ? (1 - Math.pow(1 - rawT, 3))
+            : (rawT < 0.5 ? 2 * rawT * rawT : 1 - Math.pow(-2 * rawT + 2, 2) / 2);
+
+          const sample = samplePointAlongPath(pathObj, pathObj.totalKm * easedT);
+          ensureSimVehicleMarker(sample.pt, activeMode, sample.deg, speedTag);
+          trailGlow.setLatLngs(sample.traced);
+          trailCore.setLatLngs(sample.traced);
+          mapInstance.setView(sample.pt, mapInstance.getZoom(), { animate: false });
+
+          const drivenKm = (dispKm * easedT).toFixed(1);
+          const extraWarn = isRocket ? ` • ${anal.reason}` : ` • ⏱️ ~${formatDurationText(leg.driveMin)}`;
+          showLiveBanner(
+            `${moveIcon} จุด ${leg.fromStop.q || (leg.fromIdx + 1)} ➔ ${leg.toStop.q || (leg.toIdx + 1)}`,
+            `${leg.fromStop.n} ➔ ${leg.toStop.n} (${drivenKm}/${dispKm.toFixed(1)} กม.${extraWarn})`,
+            isRocket
+          );
+
+          if (rawT < 1) {
+            simRafId = requestAnimationFrame(stepFrame);
+          } else {
+            ensureSimVehicleMarker([leg.toStop.la, leg.toStop.ln], activeMode, sample.deg, speedTag);
+            resolve(true);
+          }
+        }
+        simRafId = requestAnimationFrame(stepFrame);
+      });
+    }
+
+    function waitSimPause(ms, mySession) {
+      return new Promise(resolve => {
+        simPauseTimer = setTimeout(() => {
+          simPauseTimer = null;
+          resolve(isSimPlaying && mySession === simSessionId);
+        }, ms);
+      });
+    }
+
+    async function runSmoothSimulation(mySession) {
+      if (!currentData || !Array.isArray(currentData.s) || currentData.s.length === 0) return;
+      if (animLayerGroup) animLayerGroup.clearLayers();
+      simVehicleMarker = null;
+      simVehicleCurrentType = '';
+
+      if (legDataList.length === 0) {
+        for (let i = 0; i < currentData.s.length; i++) {
+          if (!isSimPlaying || mySession !== simSessionId) return;
+          focusStop(i);
+          if (!(await waitSimPause(2200, mySession))) return;
+        }
+        if (mySession === simSessionId) stopSimulation();
+        return;
+      }
+
+      // เริ่มที่จุดแรก
+      const firstLeg = legDataList[0];
+      focusStop(firstLeg.fromIdx);
+      showLiveBanner(`🚩 จุดที่ ${firstLeg.fromStop.q || 1}`, `${firstLeg.fromStop.tm || ''} น. • ${firstLeg.fromStop.n}`, false);
+      if (!(await waitSimPause(2000, mySession))) return;
+
+      for (let i = 0; i < legDataList.length; i++) {
+        if (!isSimPlaying || mySession !== simSessionId) return;
+        const leg = legDataList[i];
+        const ok = await animateSingleLeg(leg, mySession);
+        if (!ok || !isSimPlaying || mySession !== simSessionId) return;
+
+        focusStop(leg.toIdx);
+        const isRocket = (vehicleMode === 'auto' && leg.analysis && leg.analysis.mode === 'rocket');
+        showLiveBanner(
+          `${isRocket ? '🚀' : '📍'} ถึงจุดที่ ${leg.toStop.q || (leg.toIdx + 1)}`,
+          `${leg.toStop.tm || ''} น. • ${leg.toStop.n}${isRocket ? ' (' + leg.analysis.pillText + ')' : ''}`,
+          isRocket
+        );
+        if (!(await waitSimPause(2400, mySession))) return;
+      }
+
+      if (mySession === simSessionId) stopSimulation();
+    }
+
     function toggleSimulation() {
-      if (simTimer) {
+      if (isSimPlaying) {
         stopSimulation();
         return;
       }
       if (!currentData || !currentData.s || currentData.s.length === 0) return;
 
+      isSimPlaying = true;
+      simSessionId++;
       const btn = document.getElementById('btnPlay');
       btn.textContent = '⏹️ หยุดจำลอง';
       btn.classList.add('playing');
-      simIndex = 0;
-      focusStop(simIndex);
-
-      simTimer = setInterval(() => {
-        simIndex++;
-        if (simIndex >= currentData.s.length) {
-          stopSimulation();
-          return;
-        }
-        focusStop(simIndex);
-      }, 2400);
+      runSmoothSimulation(simSessionId);
     }
 
     function stopSimulation() {
-      if (simTimer) {
-        clearInterval(simTimer);
-        simTimer = null;
-      }
+      isSimPlaying = false;
+      simSessionId++;
+      if (simRafId) { cancelAnimationFrame(simRafId); simRafId = null; }
+      if (simPauseTimer) { clearTimeout(simPauseTimer); simPauseTimer = null; }
+      if (animLayerGroup) animLayerGroup.clearLayers();
+      simVehicleMarker = null;
+      simVehicleCurrentType = '';
+      hideLiveBanner();
       const btn = document.getElementById('btnPlay');
       if (btn) {
         btn.textContent = '▶️ จำลองเส้นทาง';
@@ -563,12 +1158,14 @@
     }
 
     function loadDemoRoute() {
+      // ตัวอย่างครบทั้ง 3 สถานการณ์: 🚶 เดิน (250 ม.) -> 🚗 รถยนต์ (8.4 กม. ใน 40 นาที) -> 🚀 จรวด (34.2 กม. ใน 8 นาที!)
       renderRoute({
-        z: 'PE3', d: '2026-12-03', t: '5 ชม. 30 นาที', k: 42.6,
+        z: 'PE3', d: '2026-12-03', t: '58 นาที', k: 42.9,
         s: [
           { q: 1, tm: '09:00', c: '30H1001', n: 'รพ.มหาราชนครราชสีมา', la: 14.9912, ln: 102.1049, st: 'นำเสนอสินค้า', dr: 'Lintaz, Merogram', cm: 'เข้าพบฝ่ายเภสัชกรรม', km: 0, gp: 'START' },
-          { q: 2, tm: '11:30', c: '30DT205', n: 'คลินิกเวชกรรมหัวทะเล', la: 14.9625, ln: 102.1520, st: 'ตามหนี้/วางบิล', dr: 'Koact', cm: 'วางบิลเรียบร้อย', km: 8.4, gp: '+ 2 ชม. 30 นาที' },
-          { q: 3, tm: '14:30', c: 'NEW', n: 'ร้านยาปักธงชัยเภสัช (ลูกค้าใหม่)', la: 14.7180, ln: 102.0205, st: 'เสนอราคา/ส่งตัวอย่าง', dr: 'SodaMint, Potasee', cm: 'ฝากแคตตาล็อกไว้', km: 34.2, gp: '+ 3 ชม.' }
+          { q: 2, tm: '09:10', c: '30SP102', n: 'ร้านยาหน้า รพ.มหาราช (ระยะเดิน 250 ม.)', la: 14.9929, ln: 102.1062, st: 'เยี่ยมเยียน', dr: 'SodaMint', cm: 'เดินข้ามฝั่งเข้าพบ', km: 0.25, gp: '+ 10 นาที' },
+          { q: 3, tm: '09:50', c: '30DT205', n: 'คลินิกเวชกรรมหัวทะเล', la: 14.9625, ln: 102.1520, st: 'ตามหนี้/วางบิล', dr: 'Koact', cm: 'วางบิลเรียบร้อย', km: 8.4, gp: '+ 40 นาที' },
+          { q: 4, tm: '09:58', c: 'NEW', n: 'ร้านยาปักธงชัยเภสัช (ทดสอบเร็วเกินจริง)', la: 14.7180, ln: 102.0205, st: 'เสนอราคา/ส่งตัวอย่าง', dr: 'SodaMint, Potasee', cm: 'ฝากแคตตาล็อกไว้', km: 34.2, gp: '+ 8 นาที' }
         ]
       });
     }
